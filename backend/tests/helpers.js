@@ -1,0 +1,15 @@
+import request from 'supertest';
+import crypto from 'node:crypto';
+import { createApp } from '../src/app.js';
+import { setGateway, checkoutSignature } from '../src/services/razorpay.js';
+export const app = createApp();
+export const http = () => request(app);
+let n = 0;
+export const fakeGateway = { calls: [], orders: { create: async (o) => ({ id: `order_T${++n}${Date.now() % 1e6}`, ...o }) }, payments: { refund: async (id, o) => { fakeGateway.calls.push(['refund', id, o]); return { id: `rfnd_T${++n}${Date.now() % 1e6}` }; } } };
+setGateway(fakeGateway);
+export const login = async (role) => { const r = await http().post('/api/auth/demo-login').send({ role }); return { token: r.body.data.token, user: r.body.data.user }; };
+export const as = (t) => ({ get: (u) => http().get(u).set('Authorization', `Bearer ${t}`), post: (u, b) => http().post(u).set('Authorization', `Bearer ${t}`).send(b), patch: (u, b) => http().patch(u).set('Authorization', `Bearer ${t}`).send(b), put: (u, b) => http().put(u).set('Authorization', `Bearer ${t}`).send(b), del: (u) => http().delete(u).set('Authorization', `Bearer ${t}`) });
+export const newCustomer = async (tag = 'c') => { const email = `${tag}${Date.now()}${Math.floor(Math.random() * 1e5)}@test.in`; const r = await http().post('/api/auth/register').send({ name: 'Test User', email, password: 'Passw0rd1' }); return { email, token: r.body.data.token, user: r.body.data.user, api: as(r.body.data.token) }; };
+export const ADDR = { name: 'Test User', phone: '9876543210', line: '14 Model Town', city: 'Jalandhar', state: 'Punjab', pin: '144001' };
+export const pay = async (api, payment, ok = true) => { const pid = 'pay_' + Math.random().toString(36).slice(2, 10); return api.post('/api/payments/verify', { razorpay_order_id: payment.razorpayOrderId, razorpay_payment_id: pid, razorpay_signature: ok ? checkoutSignature(payment.razorpayOrderId, pid) : 'bad' }); };
+export const hook = (event, body, secret = 'whsec_test', id = 'evt_' + Math.random().toString(36).slice(2)) => { const raw = JSON.stringify(body); return http().post('/api/payments/webhook').set('Content-Type', 'application/json').set('x-razorpay-event-id', id).set('x-razorpay-signature', crypto.createHmac('sha256', secret).update(raw).digest('hex')).send(raw); };

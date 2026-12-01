@@ -1,0 +1,1594 @@
+{
+ "cats": [
+  {
+   "id": "veg",
+   "en": "Vegetables",
+   "hi": "सब्ज़ियाँ",
+   "emoji": "🥬"
+  },
+  {
+   "id": "fruit",
+   "en": "Fruits",
+   "hi": "फल",
+   "emoji": "🥭"
+  },
+  {
+   "id": "dairy",
+   "en": "Dairy & Eggs",
+   "hi": "डेयरी व अंडे",
+   "emoji": "🥛"
+  },
+  {
+   "id": "grain",
+   "en": "Grains & Millets",
+   "hi": "अनाज व मोटे अनाज",
+   "emoji": "🌾"
+  },
+  {
+   "id": "pulse",
+   "en": "Pulses",
+   "hi": "दालें",
+   "emoji": "🫘"
+  },
+  {
+   "id": "spice",
+   "en": "Spices",
+   "hi": "मसाले",
+   "emoji": "🌶️"
+  },
+  {
+   "id": "pantry",
+   "en": "Pantry",
+   "hi": "रसोई भंडार",
+   "emoji": "🍯"
+  },
+  {
+   "id": "bakery",
+   "en": "Bakery",
+   "hi": "बेकरी",
+   "emoji": "🍞"
+  }
+ ],
+ "sellers": [
+  {
+   "id": "s1",
+   "name": "Kheti Naturals",
+   "owner": "Harpreet Kaur",
+   "city": "Jalandhar",
+   "state": "Punjab",
+   "since": 2019,
+   "rating": 4.8,
+   "count": 312,
+   "hue": "#8DBE6E",
+   "bio": {
+    "en": "Third-generation Punjab farmers growing chemical-free vegetables, wheat and eggs on 60 acres near Jalandhar.",
+    "hi": "जालंधर के पास 60 एकड़ में रसायन-मुक्त सब्ज़ी, गेहूँ और अंडे उगाने वाले तीसरी पीढ़ी के पंजाबी किसान।"
+   }
+  },
+  {
+   "id": "s2",
+   "name": "Himalayan Harvest Co.",
+   "owner": "Rohit Thakur",
+   "city": "Kangra",
+   "state": "Himachal Pradesh",
+   "since": 2018,
+   "rating": 4.7,
+   "count": 241,
+   "hue": "#7FB2C9",
+   "bio": {
+    "en": "Apples, rajma and wild honey gathered from terraced farms across the Dhauladhar foothills.",
+    "hi": "धौलाधार की तलहटी के सीढ़ीदार खेतों से सेब, राजमा और जंगली शहद।"
+   }
+  },
+  {
+   "id": "s3",
+   "name": "Malabar Spice Trails",
+   "owner": "Anjali Nair",
+   "city": "Wayanad",
+   "state": "Kerala",
+   "since": 2017,
+   "rating": 4.9,
+   "count": 428,
+   "hue": "#C9A25A",
+   "bio": {
+    "en": "Shade-grown pepper and nendran bananas from small Wayanad estates, sun-dried the traditional way.",
+    "hi": "वायनाड के छोटे बागानों से छाँव में उगी काली मिर्च और नेंद्रन केले, पारंपरिक धूप-सुखाई विधि से।"
+   }
+  },
+  {
+   "id": "s4",
+   "name": "Sahyadri Organics",
+   "owner": "Ramesh Patil",
+   "city": "Nashik",
+   "state": "Maharashtra",
+   "since": 2020,
+   "rating": 4.6,
+   "count": 187,
+   "hue": "#B472C4",
+   "bio": {
+    "en": "Grapes, onions and Alphonso mangoes from a farmer collective of 140 families in the Sahyadri belt.",
+    "hi": "सह्याद्रि क्षेत्र के 140 परिवारों के किसान समूह से अंगूर, प्याज़ और अल्फांसो आम।"
+   }
+  },
+  {
+   "id": "s5",
+   "name": "Desi Dairy Dhara",
+   "owner": "Kiran Desai",
+   "city": "Anand",
+   "state": "Gujarat",
+   "since": 2016,
+   "rating": 4.8,
+   "count": 366,
+   "hue": "#F2D79A",
+   "bio": {
+    "en": "Gir and Sahiwal cow dairy — A2 milk, matka curd, paneer and hand-churned bilona ghee.",
+    "hi": "गिर और साहीवाल गायों की डेयरी — A2 दूध, मटका दही, पनीर और हाथ से बिलोया घी।"
+   }
+  },
+  {
+   "id": "s6",
+   "name": "Coorg Estate Co.",
+   "owner": "Deepa Ponnappa",
+   "city": "Madikeri",
+   "state": "Karnataka",
+   "since": 2021,
+   "rating": 4.7,
+   "count": 129,
+   "hue": "#6FA37F",
+   "bio": {
+    "en": "Ragi, chillies and small-batch millet bakes from Kodagu hills.",
+    "hi": "कोडागु की पहाड़ियों से रागी, मिर्च और छोटे बैच की मिलेट बेकरी।"
+   }
+  },
+  {
+   "id": "s7",
+   "name": "Thar Millet Collective",
+   "owner": "Mohan Ram Bishnoi",
+   "city": "Jodhpur",
+   "state": "Rajasthan",
+   "since": 2019,
+   "rating": 4.5,
+   "count": 98,
+   "hue": "#E0A86A",
+   "bio": {
+    "en": "Rain-fed bajra, dals and cumin grown by Bishnoi farming families in the Thar.",
+    "hi": "थार में बिश्नोई किसान परिवारों द्वारा वर्षा-आधारित बाजरा, दालें और जीरा।"
+   }
+  },
+  {
+   "id": "s8",
+   "name": "Sikkim Pure",
+   "owner": "Tsering Bhutia",
+   "city": "Gangtok",
+   "state": "Sikkim",
+   "since": 2016,
+   "rating": 4.8,
+   "count": 205,
+   "hue": "#D9784C",
+   "bio": {
+    "en": "From India's first fully organic state — large cardamom and Lakadong turmeric.",
+    "hi": "भारत के पहले पूर्णतः जैविक राज्य से — बड़ी इलायची और लाकाडोंग हल्दी।"
+   }
+  }
+ ],
+ "farmers": [
+  {
+   "id": "f1",
+   "name": "Gurmeet Singh",
+   "village": "Phagwara",
+   "state": "Punjab",
+   "acres": 18,
+   "crops": "Wheat, Rice, Potato, Peas",
+   "rating": 4.8,
+   "count": 96,
+   "since": 2019,
+   "hue": "#E0B050",
+   "bio": {
+    "en": "Third-generation wheat and basmati farmer near Phagwara. Zero chemical sprays for 6 seasons.",
+    "hi": "फगवाड़ा के पास गेहूँ और बासमती के तीसरी पीढ़ी के किसान। 6 मौसमों से रासायनिक छिड़काव नहीं।"
+   }
+  },
+  {
+   "id": "f2",
+   "name": "Lakshmi Devi",
+   "village": "Meppadi, Wayanad",
+   "state": "Kerala",
+   "acres": 6,
+   "crops": "Pepper, Banana",
+   "rating": 4.9,
+   "count": 58,
+   "since": 2018,
+   "hue": "#C9A25A",
+   "bio": {
+    "en": "Shade-grown pepper and nendran bananas on a 6-acre family estate.",
+    "hi": "6 एकड़ के पारिवारिक बागान में छाँव में उगी काली मिर्च और नेंद्रन केले।"
+   }
+  },
+  {
+   "id": "f3",
+   "name": "Ramesh Patil",
+   "village": "Pimpalgaon, Nashik",
+   "state": "Maharashtra",
+   "acres": 22,
+   "crops": "Grapes, Onion, Mango",
+   "rating": 4.6,
+   "count": 74,
+   "since": 2020,
+   "hue": "#B472C4",
+   "bio": {
+    "en": "Grape and onion grower, leader of a 140-family farmer collective in Nashik.",
+    "hi": "अंगूर और प्याज़ उत्पादक, नासिक के 140 परिवारों के किसान समूह के प्रमुख।"
+   }
+  },
+  {
+   "id": "f4",
+   "name": "Pema Lepcha",
+   "village": "Pelling",
+   "state": "Sikkim",
+   "acres": 4,
+   "crops": "Cardamom, Ginger, Turmeric",
+   "rating": 4.8,
+   "count": 41,
+   "since": 2017,
+   "hue": "#D9784C",
+   "bio": {
+    "en": "Large-cardamom farmer from West Sikkim, certified organic since 2016.",
+    "hi": "पश्चिम सिक्किम के बड़ी इलायची किसान, 2016 से जैविक प्रमाणित।"
+   }
+  },
+  {
+   "id": "f5",
+   "name": "Mohan Ram Bishnoi",
+   "village": "Osian, Jodhpur",
+   "state": "Rajasthan",
+   "acres": 30,
+   "crops": "Bajra, Moong, Toor, Jeera",
+   "rating": 4.5,
+   "count": 63,
+   "since": 2019,
+   "hue": "#E0A86A",
+   "bio": {
+    "en": "Rain-fed millet and pulse farmer from a Bishnoi community known for conservation.",
+    "hi": "संरक्षण के लिए प्रसिद्ध बिश्नोई समुदाय के वर्षा-आधारित मोटे अनाज व दाल किसान।"
+   }
+  },
+  {
+   "id": "f6",
+   "name": "Hari Singh Thakur",
+   "village": "Palampur, Kangra",
+   "state": "Himachal Pradesh",
+   "acres": 9,
+   "crops": "Apple, Rajma, Honey",
+   "rating": 4.7,
+   "count": 52,
+   "since": 2018,
+   "hue": "#7FB2C9",
+   "bio": {
+    "en": "Terrace farmer and beekeeper in the Dhauladhar foothills.",
+    "hi": "धौलाधार की तलहटी के सीढ़ीदार खेतों के किसान और मधुमक्खी पालक।"
+   }
+  },
+  {
+   "id": "f7",
+   "name": "Bhavesh Patel",
+   "village": "Anand",
+   "state": "Gujarat",
+   "acres": 12,
+   "crops": "Ghee (Gir cows)",
+   "rating": 4.8,
+   "count": 88,
+   "since": 2016,
+   "hue": "#F2D79A",
+   "bio": {
+    "en": "Gir cow dairy farmer making bilona ghee in small batches.",
+    "hi": "गिर गायों के डेयरी किसान, छोटे बैच में बिलोना घी बनाते हैं।"
+   }
+  },
+  {
+   "id": "f8",
+   "name": "Raju Gowda",
+   "village": "Madikeri, Kodagu",
+   "state": "Karnataka",
+   "acres": 8,
+   "crops": "Ragi, Chillies",
+   "rating": 4.6,
+   "count": 37,
+   "since": 2021,
+   "hue": "#6FA37F",
+   "bio": {
+    "en": "Ragi and chilli farmer from the Kodagu hills.",
+    "hi": "कोडागु की पहाड़ियों के रागी और मिर्च किसान।"
+   }
+  }
+ ],
+ "offers": {
+  "atta": {
+   "fid": "f1",
+   "price": 48,
+   "moq": 25,
+   "days": "3–5",
+   "active": true
+  },
+  "rice": {
+   "fid": "f1",
+   "price": 128,
+   "moq": 25,
+   "days": "3–5",
+   "active": true
+  },
+  "potato": {
+   "fid": "f1",
+   "price": 38,
+   "moq": 20,
+   "days": "3–5",
+   "active": true
+  },
+  "peas": {
+   "fid": "f1",
+   "price": 72,
+   "moq": 10,
+   "days": "3–5",
+   "active": true
+  },
+  "pepper": {
+   "fid": "f2",
+   "price": 250,
+   "moq": 8,
+   "days": "5–7",
+   "active": true
+  },
+  "banana": {
+   "fid": "f2",
+   "price": 62,
+   "moq": 10,
+   "days": "4–6",
+   "active": true
+  },
+  "onion": {
+   "fid": "f3",
+   "price": 30,
+   "moq": 25,
+   "days": "3–5",
+   "active": true
+  },
+  "grapes": {
+   "fid": "f3",
+   "price": 95,
+   "moq": 10,
+   "days": "3–5",
+   "active": true
+  },
+  "mango": {
+   "fid": "f3",
+   "price": 680,
+   "moq": 5,
+   "days": "3–5",
+   "active": true
+  },
+  "ginger": {
+   "fid": "f4",
+   "price": 90,
+   "moq": 10,
+   "days": "5–7",
+   "active": true
+  },
+  "cardamom": {
+   "fid": "f4",
+   "price": 175,
+   "moq": 10,
+   "days": "5–7",
+   "active": true
+  },
+  "turmeric": {
+   "fid": "f4",
+   "price": 120,
+   "moq": 8,
+   "days": "5–7",
+   "active": true
+  },
+  "bajra": {
+   "fid": "f5",
+   "price": 44,
+   "moq": 25,
+   "days": "4–6",
+   "active": true
+  },
+  "moong": {
+   "fid": "f5",
+   "price": 112,
+   "moq": 10,
+   "days": "4–6",
+   "active": true
+  },
+  "toor": {
+   "fid": "f5",
+   "price": 132,
+   "moq": 10,
+   "days": "4–6",
+   "active": true
+  },
+  "jeera": {
+   "fid": "f5",
+   "price": 100,
+   "moq": 8,
+   "days": "4–6",
+   "active": true
+  },
+  "apple": {
+   "fid": "f6",
+   "price": 150,
+   "moq": 20,
+   "days": "4–6",
+   "active": true
+  },
+  "rajma": {
+   "fid": "f6",
+   "price": 140,
+   "moq": 10,
+   "days": "4–6",
+   "active": true
+  },
+  "honey": {
+   "fid": "f6",
+   "price": 290,
+   "moq": 4,
+   "days": "4–6",
+   "active": true
+  },
+  "ghee": {
+   "fid": "f7",
+   "price": 880,
+   "moq": 3,
+   "days": "3–5",
+   "active": true
+  },
+  "ragi": {
+   "fid": "f8",
+   "price": 62,
+   "moq": 20,
+   "days": "4–6",
+   "active": true
+  },
+  "chilli": {
+   "fid": "f8",
+   "price": 60,
+   "moq": 10,
+   "days": "4–6",
+   "active": true
+  }
+ },
+ "products": [
+  {
+   "id": "tomato",
+   "en": "Desi Tomatoes",
+   "hi": "देसी टमाटर",
+   "cat": "veg",
+   "price": 48,
+   "unit": "kg",
+   "emoji": "🍅",
+   "seller": "s1",
+   "origin": "Jalandhar, Punjab",
+   "tags": [
+    "tomato"
+   ],
+   "rating": 4.7,
+   "stock": 120,
+   "badge": "Bestseller",
+   "featured": false
+  },
+  {
+   "id": "spinach",
+   "en": "Palak (Spinach)",
+   "hi": "पालक",
+   "cat": "veg",
+   "price": 30,
+   "unit": "bunch",
+   "emoji": "🥬",
+   "seller": "s1",
+   "origin": "Phagwara, Punjab",
+   "tags": [
+    "spinach"
+   ],
+   "rating": 4.8,
+   "stock": 80,
+   "featured": false
+  },
+  {
+   "id": "onion",
+   "en": "Red Onions",
+   "hi": "लाल प्याज़",
+   "cat": "veg",
+   "price": 42,
+   "unit": "kg",
+   "emoji": "🧅",
+   "seller": "s4",
+   "origin": "Nashik, Maharashtra",
+   "tags": [
+    "onion"
+   ],
+   "rating": 4.6,
+   "stock": 200,
+   "featured": false
+  },
+  {
+   "id": "potato",
+   "en": "Pahadi Potatoes",
+   "hi": "पहाड़ी आलू",
+   "cat": "veg",
+   "price": 54,
+   "unit": "kg",
+   "emoji": "🥔",
+   "seller": "s2",
+   "origin": "Shimla, Himachal Pradesh",
+   "tags": [
+    "potato"
+   ],
+   "rating": 4.7,
+   "stock": 150,
+   "featured": false
+  },
+  {
+   "id": "carrot",
+   "en": "Gajar (Red Carrots)",
+   "hi": "लाल गाजर",
+   "cat": "veg",
+   "price": 58,
+   "unit": "kg",
+   "emoji": "🥕",
+   "seller": "s1",
+   "origin": "Ludhiana, Punjab",
+   "tags": [
+    "carrot"
+   ],
+   "rating": 4.8,
+   "stock": 90,
+   "badge": "Winter pick",
+   "featured": false
+  },
+  {
+   "id": "brinjal",
+   "en": "Baingan (Brinjal)",
+   "hi": "बैंगन",
+   "cat": "veg",
+   "price": 46,
+   "unit": "kg",
+   "emoji": "🍆",
+   "seller": "s4",
+   "origin": "Pune, Maharashtra",
+   "tags": [
+    "brinjal"
+   ],
+   "rating": 4.5,
+   "stock": 70,
+   "featured": false
+  },
+  {
+   "id": "cauli",
+   "en": "Phool Gobhi (Cauliflower)",
+   "hi": "फूलगोभी",
+   "cat": "veg",
+   "price": 52,
+   "unit": "pc",
+   "emoji": "🥦",
+   "seller": "s1",
+   "origin": "Jalandhar, Punjab",
+   "tags": [
+    "cauliflower"
+   ],
+   "rating": 4.6,
+   "stock": 60,
+   "featured": false
+  },
+  {
+   "id": "peas",
+   "en": "Matar (Green Peas)",
+   "hi": "हरी मटर",
+   "cat": "veg",
+   "price": 96,
+   "unit": "kg",
+   "emoji": "🌱",
+   "seller": "s1",
+   "origin": "Phagwara, Punjab",
+   "tags": [
+    "peas"
+   ],
+   "rating": 4.7,
+   "stock": 55,
+   "featured": false
+  },
+  {
+   "id": "chilli",
+   "en": "Hari Mirch (Green Chillies)",
+   "hi": "हरी मिर्च",
+   "cat": "veg",
+   "price": 90,
+   "unit": "kg",
+   "emoji": "🌶️",
+   "seller": "s6",
+   "origin": "Guntur, Andhra Pradesh",
+   "tags": [
+    "chilli"
+   ],
+   "rating": 4.5,
+   "stock": 40,
+   "featured": false
+  },
+  {
+   "id": "ginger",
+   "en": "Adrak (Ginger)",
+   "hi": "अदरक",
+   "cat": "veg",
+   "price": 120,
+   "unit": "kg",
+   "emoji": "🫚",
+   "seller": "s8",
+   "origin": "Pelling, Sikkim",
+   "tags": [
+    "ginger"
+   ],
+   "rating": 4.8,
+   "stock": 45,
+   "featured": false
+  },
+  {
+   "id": "garlic",
+   "en": "Lahsun (Garlic)",
+   "hi": "लहसुन",
+   "cat": "veg",
+   "price": 180,
+   "unit": "kg",
+   "emoji": "🧄",
+   "seller": "s7",
+   "origin": "Ratlam, Madhya Pradesh",
+   "tags": [
+    "garlic"
+   ],
+   "rating": 4.6,
+   "stock": 50,
+   "featured": false
+  },
+  {
+   "id": "basket",
+   "en": "Seasonal Veg Basket (2 kg)",
+   "hi": "मौसमी सब्ज़ी टोकरी",
+   "cat": "veg",
+   "price": 199,
+   "unit": "basket",
+   "emoji": "🧺",
+   "seller": "s1",
+   "origin": "Jalandhar, Punjab",
+   "tags": [],
+   "rating": 4.9,
+   "stock": 100,
+   "badge": "Subscribe & save",
+   "featured": true
+  },
+  {
+   "id": "mango",
+   "en": "Alphonso Mangoes",
+   "hi": "अल्फांसो आम",
+   "cat": "fruit",
+   "price": 899,
+   "unit": "dozen",
+   "emoji": "🥭",
+   "seller": "s4",
+   "origin": "Ratnagiri, Maharashtra",
+   "tags": [],
+   "rating": 4.9,
+   "stock": 35,
+   "badge": "Seasonal",
+   "featured": true
+  },
+  {
+   "id": "apple",
+   "en": "Kinnaur Apples",
+   "hi": "किन्नौर सेब",
+   "cat": "fruit",
+   "price": 210,
+   "unit": "kg",
+   "emoji": "🍎",
+   "seller": "s2",
+   "origin": "Kinnaur, Himachal Pradesh",
+   "tags": [],
+   "rating": 4.8,
+   "stock": 70,
+   "featured": true
+  },
+  {
+   "id": "banana",
+   "en": "Nendran Bananas",
+   "hi": "नेंद्रन केला",
+   "cat": "fruit",
+   "price": 85,
+   "unit": "dozen",
+   "emoji": "🍌",
+   "seller": "s3",
+   "origin": "Wayanad, Kerala",
+   "tags": [],
+   "rating": 4.7,
+   "stock": 90,
+   "featured": false
+  },
+  {
+   "id": "orange",
+   "en": "Nagpur Oranges",
+   "hi": "नागपुर संतरे",
+   "cat": "fruit",
+   "price": 95,
+   "unit": "kg",
+   "emoji": "🍊",
+   "seller": "s4",
+   "origin": "Nagpur, Maharashtra",
+   "tags": [],
+   "rating": 4.6,
+   "stock": 110,
+   "featured": false
+  },
+  {
+   "id": "grapes",
+   "en": "Nashik Grapes",
+   "hi": "नासिक अंगूर",
+   "cat": "fruit",
+   "price": 130,
+   "unit": "kg",
+   "emoji": "🍇",
+   "seller": "s4",
+   "origin": "Nashik, Maharashtra",
+   "tags": [],
+   "rating": 4.7,
+   "stock": 65,
+   "featured": false
+  },
+  {
+   "id": "lemon",
+   "en": "Kagzi Lemons",
+   "hi": "कागज़ी नींबू",
+   "cat": "fruit",
+   "price": 110,
+   "unit": "kg",
+   "emoji": "🍋",
+   "seller": "s1",
+   "origin": "Hoshiarpur, Punjab",
+   "tags": [],
+   "rating": 4.5,
+   "stock": 60,
+   "featured": false
+  },
+  {
+   "id": "milk",
+   "en": "A2 Desi Cow Milk",
+   "hi": "A2 देसी गाय का दूध",
+   "cat": "dairy",
+   "price": 78,
+   "unit": "litre",
+   "emoji": "🥛",
+   "seller": "s5",
+   "origin": "Anand, Gujarat",
+   "tags": [
+    "milk"
+   ],
+   "rating": 4.8,
+   "stock": 300,
+   "badge": "Daily fresh",
+   "featured": true
+  },
+  {
+   "id": "curd",
+   "en": "Matka Curd",
+   "hi": "मटका दही",
+   "cat": "dairy",
+   "price": 64,
+   "unit": "500 g",
+   "emoji": "🥣",
+   "seller": "s5",
+   "origin": "Anand, Gujarat",
+   "tags": [
+    "curd"
+   ],
+   "rating": 4.7,
+   "stock": 120,
+   "featured": false
+  },
+  {
+   "id": "paneer",
+   "en": "Fresh Paneer",
+   "hi": "ताज़ा पनीर",
+   "cat": "dairy",
+   "price": 420,
+   "unit": "kg",
+   "emoji": "🧀",
+   "seller": "s5",
+   "origin": "Anand, Gujarat",
+   "tags": [
+    "paneer"
+   ],
+   "rating": 4.8,
+   "stock": 40,
+   "featured": false
+  },
+  {
+   "id": "ghee",
+   "en": "Bilona Cow Ghee",
+   "hi": "बिलोना गाय का घी",
+   "cat": "dairy",
+   "price": 1150,
+   "unit": "kg",
+   "emoji": "🧈",
+   "seller": "s5",
+   "origin": "Anand, Gujarat",
+   "tags": [
+    "ghee"
+   ],
+   "rating": 4.9,
+   "stock": 50,
+   "badge": "Hand-churned",
+   "featured": true
+  },
+  {
+   "id": "eggs",
+   "en": "Free-range Desi Eggs",
+   "hi": "देसी अंडे",
+   "cat": "dairy",
+   "price": 120,
+   "unit": "dozen",
+   "emoji": "🥚",
+   "seller": "s1",
+   "origin": "Jalandhar, Punjab",
+   "tags": [
+    "egg"
+   ],
+   "rating": 4.7,
+   "stock": 100,
+   "featured": false
+  },
+  {
+   "id": "atta",
+   "en": "Sharbati Whole Wheat Atta",
+   "hi": "शरबती गेहूँ आटा",
+   "cat": "grain",
+   "price": 62,
+   "unit": "kg",
+   "emoji": "🌾",
+   "seller": "s1",
+   "origin": "Phagwara, Punjab",
+   "tags": [
+    "atta"
+   ],
+   "rating": 4.8,
+   "stock": 250,
+   "featured": false
+  },
+  {
+   "id": "rice",
+   "en": "Aged Basmati Rice",
+   "hi": "पुराना बासमती चावल",
+   "cat": "grain",
+   "price": 165,
+   "unit": "kg",
+   "emoji": "🍚",
+   "seller": "s1",
+   "origin": "Amritsar, Punjab",
+   "tags": [
+    "rice"
+   ],
+   "rating": 4.8,
+   "stock": 180,
+   "featured": false
+  },
+  {
+   "id": "ragi",
+   "en": "Ragi (Finger Millet) Flour",
+   "hi": "रागी आटा",
+   "cat": "grain",
+   "price": 88,
+   "unit": "kg",
+   "emoji": "🌾",
+   "seller": "s6",
+   "origin": "Madikeri, Karnataka",
+   "tags": [
+    "ragi"
+   ],
+   "rating": 4.7,
+   "stock": 90,
+   "badge": "Millet",
+   "featured": false
+  },
+  {
+   "id": "bajra",
+   "en": "Bajra (Pearl Millet)",
+   "hi": "बाजरा",
+   "cat": "grain",
+   "price": 64,
+   "unit": "kg",
+   "emoji": "🌾",
+   "seller": "s7",
+   "origin": "Jodhpur, Rajasthan",
+   "tags": [],
+   "rating": 4.5,
+   "stock": 120,
+   "badge": "Millet",
+   "featured": false
+  },
+  {
+   "id": "poha",
+   "en": "Red Poha",
+   "hi": "लाल पोहा",
+   "cat": "grain",
+   "price": 78,
+   "unit": "500 g",
+   "emoji": "🥣",
+   "seller": "s6",
+   "origin": "Madikeri, Karnataka",
+   "tags": [
+    "poha"
+   ],
+   "rating": 4.5,
+   "stock": 80,
+   "featured": false
+  },
+  {
+   "id": "toor",
+   "en": "Toor Dal",
+   "hi": "अरहर दाल",
+   "cat": "pulse",
+   "price": 178,
+   "unit": "kg",
+   "emoji": "🫘",
+   "seller": "s7",
+   "origin": "Latur, Maharashtra",
+   "tags": [
+    "dal"
+   ],
+   "rating": 4.6,
+   "stock": 140,
+   "featured": false
+  },
+  {
+   "id": "rajma",
+   "en": "Chitra Rajma",
+   "hi": "चित्रा राजमा",
+   "cat": "pulse",
+   "price": 190,
+   "unit": "kg",
+   "emoji": "🫘",
+   "seller": "s2",
+   "origin": "Bharmour, Himachal Pradesh",
+   "tags": [
+    "rajma"
+   ],
+   "rating": 4.8,
+   "stock": 75,
+   "featured": false
+  },
+  {
+   "id": "moong",
+   "en": "Moong Dal",
+   "hi": "मूँग दाल",
+   "cat": "pulse",
+   "price": 150,
+   "unit": "kg",
+   "emoji": "🫘",
+   "seller": "s7",
+   "origin": "Bikaner, Rajasthan",
+   "tags": [
+    "moong"
+   ],
+   "rating": 4.6,
+   "stock": 100,
+   "featured": false
+  },
+  {
+   "id": "turmeric",
+   "en": "Lakadong Turmeric",
+   "hi": "लाकाडोंग हल्दी",
+   "cat": "spice",
+   "price": 165,
+   "unit": "250 g",
+   "emoji": "🟡",
+   "seller": "s8",
+   "origin": "Jaintia Hills, Meghalaya",
+   "tags": [
+    "turmeric"
+   ],
+   "rating": 4.9,
+   "stock": 85,
+   "badge": "High curcumin",
+   "featured": true
+  },
+  {
+   "id": "cardamom",
+   "en": "Sikkim Large Cardamom",
+   "hi": "सिक्किम बड़ी इलायची",
+   "cat": "spice",
+   "price": 240,
+   "unit": "100 g",
+   "emoji": "🌿",
+   "seller": "s8",
+   "origin": "Gangtok, Sikkim",
+   "tags": [],
+   "rating": 4.8,
+   "stock": 60,
+   "featured": false
+  },
+  {
+   "id": "pepper",
+   "en": "Wayanad Black Pepper",
+   "hi": "वायनाड काली मिर्च",
+   "cat": "spice",
+   "price": 320,
+   "unit": "250 g",
+   "emoji": "⚫",
+   "seller": "s3",
+   "origin": "Wayanad, Kerala",
+   "tags": [],
+   "rating": 4.9,
+   "stock": 70,
+   "featured": true
+  },
+  {
+   "id": "jeera",
+   "en": "Jeera (Cumin Seeds)",
+   "hi": "जीरा",
+   "cat": "spice",
+   "price": 140,
+   "unit": "250 g",
+   "emoji": "🌰",
+   "seller": "s7",
+   "origin": "Jodhpur, Rajasthan",
+   "tags": [
+    "jeera"
+   ],
+   "rating": 4.6,
+   "stock": 90,
+   "featured": false
+  },
+  {
+   "id": "honey",
+   "en": "Wild Himalayan Honey",
+   "hi": "जंगली हिमालयन शहद",
+   "cat": "pantry",
+   "price": 390,
+   "unit": "500 g",
+   "emoji": "🍯",
+   "seller": "s2",
+   "origin": "Kangra, Himachal Pradesh",
+   "tags": [],
+   "rating": 4.9,
+   "stock": 55,
+   "badge": "Raw",
+   "featured": true
+  },
+  {
+   "id": "mustoil",
+   "en": "Kachi Ghani Mustard Oil",
+   "hi": "कच्ची घानी सरसों तेल",
+   "cat": "pantry",
+   "price": 260,
+   "unit": "litre",
+   "emoji": "🫒",
+   "seller": "s1",
+   "origin": "Bathinda, Punjab",
+   "tags": [],
+   "rating": 4.7,
+   "stock": 80,
+   "featured": false
+  },
+  {
+   "id": "bread",
+   "en": "Multigrain Sourdough Loaf",
+   "hi": "मल्टीग्रेन सॉरडो ब्रेड",
+   "cat": "bakery",
+   "price": 90,
+   "unit": "loaf",
+   "emoji": "🍞",
+   "seller": "s6",
+   "origin": "Madikeri, Karnataka",
+   "tags": [],
+   "rating": 4.6,
+   "stock": 60,
+   "featured": false
+  },
+  {
+   "id": "cookies",
+   "en": "Ragi Jaggery Cookies",
+   "hi": "रागी गुड़ कुकीज़",
+   "cat": "bakery",
+   "price": 150,
+   "unit": "200 g",
+   "emoji": "🍪",
+   "seller": "s6",
+   "origin": "Madikeri, Karnataka",
+   "tags": [],
+   "rating": 4.5,
+   "stock": 70,
+   "featured": false
+  }
+ ],
+ "coupons": [
+  {
+   "code": "WELCOME10",
+   "type": "percent",
+   "value": 10,
+   "max": 150,
+   "min": 299,
+   "active": true,
+   "uses": 214,
+   "label": {
+    "en": "10% off your first order (up to ₹150)",
+    "hi": "पहले ऑर्डर पर 10% छूट (₹150 तक)"
+   }
+  },
+  {
+   "code": "ORGANIC100",
+   "type": "flat",
+   "value": 100,
+   "min": 799,
+   "active": true,
+   "uses": 98,
+   "label": {
+    "en": "₹100 off on orders above ₹799",
+    "hi": "₹799 से ऊपर के ऑर्डर पर ₹100 की छूट"
+   }
+  },
+  {
+   "code": "FARM20",
+   "type": "percent",
+   "value": 20,
+   "max": 300,
+   "min": 999,
+   "active": true,
+   "uses": 41,
+   "label": {
+    "en": "20% off on ₹999+ (up to ₹300)",
+    "hi": "₹999+ पर 20% छूट (₹300 तक)"
+   }
+  },
+  {
+   "code": "FREESHIP",
+   "type": "ship",
+   "value": 0,
+   "min": 0,
+   "active": true,
+   "uses": 156,
+   "label": {
+    "en": "Free delivery on any order",
+    "hi": "किसी भी ऑर्डर पर मुफ़्त डिलीवरी"
+   }
+  },
+  {
+   "code": "DIWALI25",
+   "type": "percent",
+   "value": 25,
+   "max": 500,
+   "min": 1499,
+   "active": false,
+   "uses": 77,
+   "label": {
+    "en": "Festive special — 25% off on ₹1,499+",
+    "hi": "त्योहार ऑफ़र — ₹1,499+ पर 25% छूट"
+   }
+  }
+ ],
+ "reviews": [
+  {
+   "id": "r1",
+   "sellerId": "s1",
+   "user": "Aarav S.",
+   "city": "Jalandhar",
+   "rating": 5,
+   "text": "Tomatoes taste like the ones from my nani's kitchen garden. Packed in jute and newspaper — zero plastic!",
+   "date": "2026-10-28",
+   "verified": true
+  },
+  {
+   "id": "r2",
+   "sellerId": "s1",
+   "user": "Meera K.",
+   "city": "Ludhiana",
+   "rating": 5,
+   "text": "Palak was fresh and the eggs had proper orange yolks. Delivery was on time.",
+   "date": "2026-10-19",
+   "verified": true
+  },
+  {
+   "id": "r3",
+   "sellerId": "s1",
+   "user": "Sandeep B.",
+   "city": "Chandigarh",
+   "rating": 4,
+   "text": "Great quality. Wish the delivery slot was a little earlier in the morning.",
+   "date": "2026-09-30",
+   "verified": true
+  },
+  {
+   "id": "r4",
+   "sellerId": "s5",
+   "user": "Nisha P.",
+   "city": "Ahmedabad",
+   "rating": 5,
+   "text": "The bilona ghee smells divine. Reminds me of home in Gujarat.",
+   "date": "2026-11-02",
+   "verified": true
+  },
+  {
+   "id": "r5",
+   "sellerId": "s5",
+   "user": "Karthik R.",
+   "city": "Bengaluru",
+   "rating": 5,
+   "text": "A2 milk arrives cold and early. Switched my whole family.",
+   "date": "2026-10-11",
+   "verified": true
+  },
+  {
+   "id": "r6",
+   "sellerId": "s2",
+   "user": "Vikram T.",
+   "city": "Delhi",
+   "rating": 5,
+   "text": "Kinnaur apples crisp and sweet; honey is thick and raw. Worth every rupee.",
+   "date": "2026-10-22",
+   "verified": true
+  },
+  {
+   "id": "r7",
+   "sellerId": "s3",
+   "user": "Fatima Z.",
+   "city": "Kochi",
+   "rating": 5,
+   "text": "Pepper is incredibly pungent and fresh. Beautiful glass-jar packaging.",
+   "date": "2026-10-08",
+   "verified": true
+  },
+  {
+   "id": "r8",
+   "sellerId": "s4",
+   "user": "Rohan D.",
+   "city": "Pune",
+   "rating": 4,
+   "text": "Alphonsos were ripe and fragrant. Two were slightly soft but customer care replaced them.",
+   "date": "2026-06-02",
+   "verified": true
+  },
+  {
+   "id": "r9",
+   "sellerId": "s8",
+   "user": "Ishita G.",
+   "city": "Guwahati",
+   "rating": 5,
+   "text": "Lakadong haldi has a deep colour you can see in the dal. Absolutely superb.",
+   "date": "2026-10-15",
+   "verified": true
+  },
+  {
+   "id": "r10",
+   "sellerId": "s7",
+   "user": "Pooja J.",
+   "city": "Jaipur",
+   "rating": 4,
+   "text": "Bajra is fresh and flavourful. Good value.",
+   "date": "2026-09-18",
+   "verified": true
+  },
+  {
+   "id": "r11",
+   "sellerId": "f1",
+   "user": "Aarav S.",
+   "city": "Jalandhar",
+   "rating": 5,
+   "text": "Bought 25 kg of atta straight from Gurmeet ji — fresher and far cheaper than the shop. Worth the MOQ!",
+   "date": "2026-10-30",
+   "verified": true
+  },
+  {
+   "id": "r12",
+   "sellerId": "f1",
+   "user": "Kavita M.",
+   "city": "Delhi",
+   "rating": 5,
+   "text": "Basmati aroma is unreal. Packed in a jute sack, arrived in 4 days.",
+   "date": "2026-10-12",
+   "verified": true
+  },
+  {
+   "id": "r13",
+   "sellerId": "f1",
+   "user": "Imran K.",
+   "city": "Lucknow",
+   "rating": 4,
+   "text": "Good quality; courier took a day longer than promised.",
+   "date": "2026-09-25",
+   "verified": true
+  },
+  {
+   "id": "r14",
+   "sellerId": "f3",
+   "user": "Rohan D.",
+   "city": "Mumbai",
+   "rating": 5,
+   "text": "Five dozen Alphonsos shared with the whole society. Farm-fresh and ripe on time.",
+   "date": "2026-06-10",
+   "verified": true
+  },
+  {
+   "id": "r15",
+   "sellerId": "f2",
+   "user": "Fatima Z.",
+   "city": "Kochi",
+   "rating": 5,
+   "text": "Lakshmi ji's pepper is the best I have tasted. Will order 2 kg again.",
+   "date": "2026-10-02",
+   "verified": true
+  },
+  {
+   "id": "r16",
+   "sellerId": "f4",
+   "user": "Ishita G.",
+   "city": "Guwahati",
+   "rating": 5,
+   "text": "Cardamom aroma fills the room. Direct from Sikkim at a fair price.",
+   "date": "2026-09-14",
+   "verified": true
+  }
+ ],
+ "users": [
+  {
+   "id": "u-demo",
+   "name": "Aarav Sharma",
+   "email": "aarav@example.in",
+   "role": "customer",
+   "city": "Jalandhar",
+   "status": "active",
+   "joined": "2026-03-12"
+  },
+  {
+   "id": "u2",
+   "name": "Priya Nair",
+   "email": "priya.n@example.in",
+   "role": "customer",
+   "city": "Bengaluru",
+   "status": "active",
+   "joined": "2026-04-02"
+  },
+  {
+   "id": "u3",
+   "name": "Rohan Deshmukh",
+   "email": "rohan.d@example.in",
+   "role": "customer",
+   "city": "Mumbai",
+   "status": "active",
+   "joined": "2026-05-21"
+  },
+  {
+   "id": "u4",
+   "name": "Sneha Kulkarni",
+   "email": "sneha.k@example.in",
+   "role": "customer",
+   "city": "Pune",
+   "status": "active",
+   "joined": "2026-06-17"
+  },
+  {
+   "id": "u5",
+   "name": "Gurpreet Bajwa",
+   "email": "gurpreet@example.in",
+   "role": "customer",
+   "city": "Chandigarh",
+   "status": "active",
+   "joined": "2026-07-08"
+  },
+  {
+   "id": "u6",
+   "name": "Harpreet Kaur",
+   "email": "kheti@example.in",
+   "role": "seller",
+   "city": "Jalandhar",
+   "status": "active",
+   "joined": "2026-01-10"
+  },
+  {
+   "id": "u7",
+   "name": "Rohit Thakur",
+   "email": "himalayan@example.in",
+   "role": "seller",
+   "city": "Kangra",
+   "status": "active",
+   "joined": "2026-01-22"
+  },
+  {
+   "id": "u8",
+   "name": "Deepa Ponnappa",
+   "email": "coorg@example.in",
+   "role": "seller",
+   "city": "Madikeri",
+   "status": "pending",
+   "joined": "2026-11-09"
+  },
+  {
+   "id": "u9",
+   "name": "Gurmeet Singh",
+   "email": "gurmeet@example.in",
+   "role": "farmer",
+   "city": "Phagwara",
+   "status": "active",
+   "joined": "2026-02-14"
+  },
+  {
+   "id": "u10",
+   "name": "Lakshmi Devi",
+   "email": "lakshmi@example.in",
+   "role": "farmer",
+   "city": "Wayanad",
+   "status": "active",
+   "joined": "2026-03-30"
+  },
+  {
+   "id": "u11",
+   "name": "Pema Lepcha",
+   "email": "pema@example.in",
+   "role": "farmer",
+   "city": "Pelling",
+   "status": "pending",
+   "joined": "2026-11-11"
+  },
+  {
+   "id": "u12",
+   "name": "Anil Verma",
+   "email": "anil.v@example.in",
+   "role": "customer",
+   "city": "Lucknow",
+   "status": "suspended",
+   "joined": "2026-08-04"
+  }
+ ],
+ "harvests": [
+  {
+   "id": "h1",
+   "crop": "Wheat (Sharbati)",
+   "qty": 1800,
+   "price": 31,
+   "loc": "Phagwara, Punjab",
+   "status": "Ready"
+  },
+  {
+   "id": "h2",
+   "crop": "Green Peas",
+   "qty": 420,
+   "price": 62,
+   "loc": "Phagwara, Punjab",
+   "status": "Harvesting"
+  },
+  {
+   "id": "h3",
+   "crop": "Pahadi Potato",
+   "qty": 950,
+   "price": 28,
+   "loc": "Phagwara, Punjab",
+   "status": "Ready"
+  }
+ ],
+ "requests": [
+  {
+   "id": "b1",
+   "buyer": "Desi Dairy Dhara",
+   "city": "Anand, Gujarat",
+   "crop": "Wheat (Sharbati)",
+   "qty": 600,
+   "offer": 33,
+   "status": "pending"
+  },
+  {
+   "id": "b2",
+   "buyer": "Kheti Naturals",
+   "city": "Jalandhar, Punjab",
+   "crop": "Green Peas",
+   "qty": 150,
+   "offer": 66,
+   "status": "pending"
+  },
+  {
+   "id": "b3",
+   "buyer": "Sahyadri Organics",
+   "city": "Nashik, Maharashtra",
+   "crop": "Pahadi Potato",
+   "qty": 300,
+   "offer": 29,
+   "status": "pending"
+  },
+  {
+   "id": "b4",
+   "buyer": "Thar Millet Collective",
+   "city": "Jodhpur, Rajasthan",
+   "crop": "Wheat (Sharbati)",
+   "qty": 400,
+   "offer": 32,
+   "status": "accepted"
+  }
+ ],
+ "clubs": [
+  {
+   "id": "c1",
+   "pid": "rice",
+   "title": {
+    "en": "Basmati Bulk Club",
+    "hi": "बासमती बल्क क्लब"
+   },
+   "area": "Model Town, Jalandhar",
+   "host": "Simran K.",
+   "target": 25,
+   "members": 19,
+   "price": 138,
+   "days": 6
+  },
+  {
+   "id": "c2",
+   "pid": "ghee",
+   "title": {
+    "en": "Bilona Ghee Circle",
+    "hi": "बिलोना घी सर्कल"
+   },
+   "area": "Koramangala, Bengaluru",
+   "host": "Arjun M.",
+   "target": 15,
+   "members": 15,
+   "price": 980,
+   "days": 2
+  },
+  {
+   "id": "c3",
+   "pid": "mango",
+   "title": {
+    "en": "Alphonso Dozen Drop",
+    "hi": "अल्फांसो दर्जन ड्रॉप"
+   },
+   "area": "Bandra West, Mumbai",
+   "host": "Neha S.",
+   "target": 40,
+   "members": 33,
+   "price": 749,
+   "days": 4
+  },
+  {
+   "id": "c4",
+   "pid": "ragi",
+   "title": {
+    "en": "Millet Mornings",
+    "hi": "मिलेट मॉर्निंग्स"
+   },
+   "area": "Kothrud, Pune",
+   "host": "Vaishali P.",
+   "target": 20,
+   "members": 8,
+   "price": 69,
+   "days": 9
+  },
+  {
+   "id": "c5",
+   "pid": "milk",
+   "title": {
+    "en": "A2 Milk Society",
+    "hi": "A2 दूध सोसाइटी"
+   },
+   "area": "Sector 17, Chandigarh",
+   "host": "Rajinder S.",
+   "target": 30,
+   "members": 22,
+   "price": 68,
+   "days": 5
+  },
+  {
+   "id": "c6",
+   "pid": "honey",
+   "title": {
+    "en": "Himalayan Honey Circle",
+    "hi": "हिमालयन शहद सर्कल"
+   },
+   "area": "Hauz Khas, New Delhi",
+   "host": "Tanya G.",
+   "target": 18,
+   "members": 10,
+   "price": 330,
+   "days": 7
+  }
+ ]
+}
