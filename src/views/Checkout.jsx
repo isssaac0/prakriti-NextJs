@@ -1,11 +1,11 @@
 'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore, calcTotals, inr } from '../store';
 import { useI18n } from '../i18n';
 import { Words, Confetti, useReveals, RatingBadge } from '../components/ui';
+import LocationPicker from '../components/LocationPicker';
 import { CITIES, STATES } from '../data/catalog';
 
 export default function Checkout() {
@@ -14,14 +14,14 @@ export default function Checkout() {
   const [addr, setAddr] = useState({ name: s.user?.name || '', phone: '', line: '', city: s.user?.city || 'Jalandhar', state: 'Punjab', pin: '' });
   const [errs, setErrs] = useState({}); const [busy, setBusy] = useState(false); const [method, setMethod] = useState(s.config.razorpay ? 'ONLINE' : 'COD'); const [done, setDone] = useState(null); const [msg, setMsg] = useState(null); const [code, setCode] = useState('');
   useReveals(root, [lang]);
-  useEffect(() => { if (s.hydrated && !s.user && !done) router.replace('/auth?next=/checkout'); }, [s.hydrated, s.user, done, router]);
-  useEffect(() => { if (s.user) setAddr((a) => ({ ...a, name: a.name || s.user.name || '', city: s.user.city || a.city })); }, [s.user]);
-  useEffect(() => { if (s.config.razorpay) setMethod('ONLINE'); }, [s.config.razorpay]); // config arrives after first render (bootstrap)
+  useEffect(() => { if (s.hydrated && !s.user && !done) router.replace('/auth?next=/checkout'); }, [s.hydrated, s.user, done, router]); // eslint-disable-line
   const validate = () => {
     const e = {}; if (addr.name.trim().length < 2) e.name = 'Enter your full name'; if (!/^[6-9]\d{9}$/.test(addr.phone)) e.phone = 'Enter a valid 10-digit Indian mobile number';
-    if (addr.line.trim().length < 6) e.line = 'Enter your house / street address'; if (!/^[1-9]\d{5}$/.test(addr.pin)) e.pin = 'Enter a valid 6-digit PIN code'; setErrs(e); return !Object.keys(e).length;
+    if (addr.line.trim().length < 6) e.line = 'Enter your house / street address'; if (addr.city.trim().length < 2) e.city = 'Enter your city, town or village';
+    if (!STATES.includes(addr.state)) e.state = 'Select an Indian state or union territory';
+    if (!/^[1-9]\d{5}$/.test(addr.pin)) e.pin = 'Enter a valid 6-digit Indian PIN code'; setErrs(e); return !Object.keys(e).length;
   };
-  const onCity = (c) => { const st = CITIES.find((x) => x[0] === c)?.[1]; setAddr({ ...addr, city: c, state: st || addr.state }); };
+  const onCity = (c) => { const st = CITIES.find((x) => x[0].toLowerCase() === c.trim().toLowerCase())?.[1]; setAddr({ ...addr, city: c, state: st || addr.state }); };
   const start = async () => {
     if (busy) return; if (!validate()) { s.notify(t('Please fix the highlighted fields'), 'err'); return; } const bad = s.validateCart(); if (bad) { s.notify(bad, 'err'); return; }
     setBusy(true); const res = await s.placeOrder({ method, address: addr }); setBusy(false);
@@ -48,11 +48,13 @@ export default function Checkout() {
       <div className="co-grid">
         <section className="co-form" data-reveal>
           <h3 className="h3">{t('Delivery address')}</h3>
+          <LocationPicker label={t('Pick delivery location on map')} onSelect={(loc) => setAddr((a) => ({ ...a, line: loc.line || a.line, city: loc.city || a.city, state: loc.state || a.state, pin: loc.pin || a.pin }))} />
           <div className="form-grid">
             {field('name', 'Full name', { autoComplete: 'name' })}{field('phone', 'Mobile number', { inputMode: 'numeric', maxLength: 10, placeholder: '98765 43210' })}
             <div className="span2">{field('line', 'House no., street, area', { placeholder: 'e.g. 14, Model Town' })}</div>
-            <label>{t('City')}<select value={addr.city} onChange={(e) => onCity(e.target.value)}>{CITIES.map(([c]) => <option key={c}>{c}</option>)}</select></label>
-            <label>{t('State')}<select value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })}>{STATES.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label className={errs.city ? 'err' : ''}>{t('City / Town / Village')}<input list="in-cities" value={addr.city} onChange={(e) => onCity(e.target.value)} placeholder="e.g. Jalandhar, Indore, Siliguri" />{errs.city && <em>{t(errs.city)}</em>}</label>
+            <datalist id="in-cities">{CITIES.map(([c]) => <option key={c} value={c} />)}</datalist>
+            <label className={errs.state ? 'err' : ''}>{t('State / UT')}<select value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })}>{STATES.map((c) => <option key={c}>{c}</option>)}</select>{errs.state && <em>{t(errs.state)}</em>}</label>
             {field('pin', 'PIN code', { inputMode: 'numeric', maxLength: 6, placeholder: '144001' })}
           </div>
           <h3 className="h3">{t('Coupons')}</h3>
@@ -62,7 +64,7 @@ export default function Checkout() {
         </section>
         <aside className="co-sum" data-reveal>
           <h3 className="h3">{t('Order summary')}</h3>
-          {s.cart.map((l) => { const p = s.products.find((x) => x.id === l.pid); if (!p) return null; return <div className="sum-line col" key={l.key}><div className="sl-top"><span>{p.emoji} {lang === 'hi' ? p.hi : p.en} × {l.qty}</span><b>{inr(l.price * l.qty)}</b></div><div className="sl-sub">{l.mode === 'farmer' ? <span className="mode-tag farm">🧑‍🌾 {t('Farmer-direct')} · MOQ {l.moq} {p.unit}</span> : <span className="mode-tag">🏪 {t('Retailer')}</span>}<RatingBadge id={l.mode === 'farmer' ? l.fid : p.seller} /></div></div>; })}
+          {s.cart.map((l) => { const p = s.products.find((x) => x.id === l.pid); return <div className="sum-line col" key={l.key}><div className="sl-top"><span>{p.emoji} {lang === 'hi' ? p.hi : p.en} × {l.qty}</span><b>{inr(l.price * l.qty)}</b></div><div className="sl-sub">{l.mode === 'farmer' ? <span className="mode-tag farm">🧑‍🌾 {t('Farmer-direct')} · MOQ {l.moq} {p.unit}</span> : <span className="mode-tag">🏪 {t('Retailer')}</span>}<RatingBadge id={l.mode === 'farmer' ? l.fid : p.seller} /></div></div>; })}
           {s.cart.some((l) => l.mode === 'farmer') && <p className="hint ok">🚜 {t('Farmer-direct items ship separately from the farm in 3–7 days.')}</p>}
           <hr />
           <div className="sum"><span>{t('Subtotal')}</span><b>{inr(totals.subtotal)}</b></div>

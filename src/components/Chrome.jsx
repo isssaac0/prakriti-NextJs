@@ -1,11 +1,9 @@
 'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { shallow } from 'zustand/shallow';
-import { useShallow } from 'zustand/react/shallow';
 import gsap from 'gsap';
 import { useStore, calcTotals, inr, shelfQty } from '../store';
 import { useI18n } from '../i18n';
@@ -21,7 +19,6 @@ export const linksFor = (buyer) => (buyer ? LINKS : OPEN_LINKS);
 export function Preloader({ onDone }) {
   const { t } = useI18n(); const ref = useRef(); const num = useRef();
   useEffect(() => {
-    try { if (sessionStorage.getItem('prk-pre') === '1') { onDone(); return undefined; } } catch { /* storage blocked */ }
     const o = { v: 0 };
     const tl = gsap.timeline({ onComplete: onDone });
     tl.to(o, { v: 100, duration: 1.8, ease: 'power2.inOut', onUpdate: () => num.current && (num.current.textContent = String(Math.round(o.v)).padStart(3, '0')) })
@@ -43,15 +40,14 @@ export function Preloader({ onDone }) {
 }
 
 export function Curtain() {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
   return <motion.div key={pathname} className="curtain" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 0.8, ease: [0.76, 0, 0.24, 1], delay: 0.05 }} style={{ originY: 0 }}><LeafLogo size={46} /></motion.div>;
 }
 
 export function Nav() {
   const { t, lang } = useI18n(); const [open, setOpen] = useState(false); const buyer = useBuyer();
   const { cart, user, setLang, setCartOpen } = useStore((s) => ({ cart: s.cart, user: s.user, setLang: s.setLang, setCartOpen: s.setCartOpen }), shallow);
-  const count = cart.reduce((a, l) => a + l.qty, 0); const pathname = usePathname(); const [solid, setSolid] = useState(false); const [onDark, setOnDark] = useState(false); const navRef = useRef();
-  const isActive = (to) => pathname === to || pathname.startsWith(to + '/');
+  const count = cart.reduce((a, l) => a + l.qty, 0); const pathname = usePathname() || '/'; const [solid, setSolid] = useState(false); const [onDark, setOnDark] = useState(false); const navRef = useRef();
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => { const f = () => setSolid(window.scrollY > 40); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f); }, []);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open]);
@@ -79,7 +75,7 @@ export function Nav() {
       <header ref={navRef} className={`nav ${solid ? 'solid' : ''} ${open ? 'open' : ''} ${onDark && !solid && !open ? 'nav-on-dark' : ''}`}>
         <Link href="/" className="logo" data-cursor="hover"><LeafLogo /><span>prakriti</span></Link>
         <nav className="nav-links" aria-label="Primary">
-          {(buyer ? LINKS.slice(0, 5) : OPEN_LINKS).map(([to, label]) => <Link key={to} href={to} className={isActive(to) ? 'active' : undefined} data-cursor="hover">{t(label)}</Link>)}
+          {(buyer ? LINKS.slice(0, 5) : OPEN_LINKS).map(([to, label]) => <Link key={to} href={to} className={pathname === to ? 'active' : undefined} data-cursor="hover">{t(label)}</Link>)}
         </nav>
         <div className="nav-tools">
           <div className="lang" role="group" aria-label="Language">
@@ -101,7 +97,7 @@ export function Nav() {
                 </motion.li>
               ))}
             </ul>
-            <div className="menu-foot"><span>{t('Delivering to 120+ cities across India')}</span><span>Jalandhar · Delhi · Mumbai · Bengaluru · Kolkata</span></div>
+            <div className="menu-foot"><span>{t('Delivering pan-India across all 28 states & 8 UTs')}</span><span>Jalandhar · Delhi · Mumbai · Bengaluru · Kolkata</span></div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -111,11 +107,11 @@ export function Nav() {
 
 export function CartDrawer() {
   const { t, lang } = useI18n(); const router = useRouter(); const buyer = useBuyer();
-  const s = useStore(useShallow((x) => ({ applyCoupon: x.applyCoupon, cart: x.cart, cartOpen: x.cartOpen, couponCode: x.couponCode, coupons: x.coupons, products: x.products, removeCoupon: x.removeCoupon, removeLine: x.removeLine, setCartOpen: x.setCartOpen, setQty: x.setQty })));
+  const s = useStore();
   const coupon = s.coupons.find((c) => c.code === s.couponCode);
   const totals = calcTotals(s.cart, coupon);
   const [code, setCode] = useState(''); const [msg, setMsg] = useState(null);
-  const apply = async () => { const r = await s.applyCoupon(code); setMsg(r); if (r?.ok) setCode(''); };
+  const apply = async () => { const r = await s.applyCoupon(code); setMsg(r); if (r.ok) setCode(''); };
   const goto = () => { s.setCartOpen(false); router.push('/checkout'); };
   if (!buyer) return null;
   return (
@@ -144,7 +140,7 @@ export function CartDrawer() {
             {s.cart.length > 0 && (
               <div className="drawer-foot">
                 <div className="coupon-row"><input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Coupon code')} onKeyDown={(e) => e.key === 'Enter' && apply()} /><button onClick={apply} className="btn-sm">{t('Apply')}</button></div>
-                {msg && <p className={`hint ${msg.ok ? 'ok' : 'bad'}`}>{t((msg.msg || '').replace(/₹\d+/, '₹{n}'), { n: msg.min })}</p>}
+                {msg && <p className={`hint ${msg.ok ? 'ok' : 'bad'}`}>{t(msg.msg.replace(/₹\d+/, '₹{n}'), { n: msg.min })}</p>}
                 {coupon && !totals.error && <p className="hint ok">🎟 {coupon.code} · −{inr(totals.discount)} <button className="link" onClick={s.removeCoupon}>{t('Remove')}</button></p>}
                 <div className="sum"><span>{t('Subtotal')}</span><b>{inr(totals.subtotal)}</b></div>
                 <div className="sum"><span>{t('Delivery')}</span><b>{totals.shipping ? inr(totals.shipping) : t('Free')}</b></div>
@@ -160,7 +156,7 @@ export function CartDrawer() {
 }
 
 export function Footer() {
-  const { t } = useI18n(); const buyer = useBuyer();
+  const { t } = useI18n(); const buyer = useBuyer(); const user = useStore((s) => s.user);
   return (
     <footer className="footer">
       <Marquee items={['Farm-direct', 'Certified organic', 'Plastic-free packaging', 'Fair price to farmers', 'Made in India']} speed={50} className="foot-marquee" />
@@ -175,7 +171,7 @@ export function Footer() {
           <div><h4>{t('Contact')}</h4><span>hello@prakriti.in</span><span>+91 98765 43210</span><span>Lovely Professional University, Phagwara, Punjab 144411</span></div>
         </div>
       </div>
-      <div className="foot-base"><span>© 2026 Prakriti. {t('A capstone project — demo payments only.')}</span><span>{t('Made with care in India')} 🇮🇳</span></div>
+      <div className="foot-base"><span>© 2026 Prakriti. {t('Farm-direct organic marketplace.')}</span><span>{t('Made with care in India')} 🇮🇳</span></div>
     </footer>
   );
 }

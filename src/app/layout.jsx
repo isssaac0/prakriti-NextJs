@@ -1,27 +1,65 @@
-import '../styles.css';
+import { Fraunces, Manrope, DM_Mono, Noto_Sans_Devanagari, Tiro_Devanagari_Hindi } from 'next/font/google';
 import AppShell from '../components/AppShell';
+import '../styles.css';
+
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+});
+
+const dmMono = DM_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-dm-mono',
+  display: 'swap',
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-noto-devanagari',
+  display: 'swap',
+});
+
+const tiroDevanagari = Tiro_Devanagari_Hindi({
+  subsets: ['devanagari', 'latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-tiro-devanagari',
+  display: 'swap',
+});
 
 export const metadata = {
-  title: 'Prakriti — Organic Marketplace | प्रकृति',
-  description: 'Farm-direct organic food from across India. Food Clubs, subscriptions, plastic-free packaging and rewards.',
-  icons: {
-    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>",
-  },
+  title: 'Prakriti — Farm-Direct Organic Food | प्रकृति',
+  description: "India's farm-direct organic marketplace. Real farms, real names, zero plastic.",
 };
 
 export const viewport = {
-  themeColor: '#0F3D2A',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${fraunces.variable} ${manrope.variable} ${dmMono.variable} ${notoDevanagari.variable} ${tiroDevanagari.variable}`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Manrope:wght@300..800&family=Noto+Sans+Devanagari:wght@300..800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap"
-          rel="stylesheet"
+          rel="icon"
+          href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>"
         />
       </head>
       <body>

@@ -1,5 +1,4 @@
 'use client';
-
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,12 +12,12 @@ const SEG = 360 / WHEEL.length; const R = 150;
 const pt = (a, r) => [R + r * Math.sin((a * Math.PI) / 180), R - r * Math.cos((a * Math.PI) / 180)];
 
 function Wheel() {
-  const { t } = useI18n(); const router = useRouter(); const ref = useRef(); const { user, spins, spinWheel, devGrantSpin, refreshRewards, demo, notify } = useStore((s) => ({ user: s.user, spins: s.spins, spinWheel: s.spinWheel, devGrantSpin: s.devGrantSpin, refreshRewards: s.refreshRewards, demo: s.config.demo, notify: s.notify }));
+  const { t } = useI18n(); const router = useRouter(); const ref = useRef(); const { user, spins, spinWheel, refreshRewards, notify } = useStore((s) => ({ user: s.user, spins: s.spins, spinWheel: s.spinWheel, refreshRewards: s.refreshRewards, notify: s.notify }));
   const [busy, setBusy] = useState(false); const [res, setRes] = useState(null); const [boom, setBoom] = useState(0);
   const spin = async () => {
     if (!user) return router.push('/auth?next=/rewards'); if (spins < 1 || busy) return;
     setBusy(true); setRes(null);
-    const r = await spinWheel();
+    const r = await spinWheel(); // the SERVER decides the prize and spends the spin; the wheel just animates to it
     if (r.ok === false) { setBusy(false); notify(r.error, 'err'); return refreshRewards(); }
     const idx = r.index; const center = (idx + 0.5) * SEG; const jitter = (Math.random() - 0.5) * SEG * 0.6;
     const cur = gsap.getProperty(ref.current, 'rotation') || 0; const want = (((360 - center - jitter) % 360) + 360) % 360;
@@ -44,7 +43,6 @@ function Wheel() {
         <p className="mono">{t('Spins available')}: <b>{spins}</b></p>
         <button className="btn btn-sun" onClick={spin} disabled={busy || (user && spins < 1)} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{busy ? t('Spinning…') : spins > 0 || !user ? t('SPIN THE WHEEL') : t('Spend ₹1,000+ to unlock')}</span></button>
         {res && <div className={`win ${res.type === 'none' ? 'none' : ''}`}>{res.type === 'none' ? t('So close! Better luck next time.') : <>🎉 {t('You won')} <b>{res.label}</b>{res.code && <> — {t('code')} <code>{res.code}</code> {t('added to your coupons')}</>}</>}</div>}
-        {demo && user && <button className="link tiny" onClick={async () => { await devGrantSpin(); notify(t('Demo: 1 spin unlocked')); }}>{t('Demo: unlock a spin instantly')}</button>}
         <small className="muted">{t('Place an order of ₹1,000 or more to earn a spin.')}</small>
       </div>
     </div>
@@ -59,7 +57,7 @@ function Quiz() {
   const next = async () => {
     if (i + 1 < QUIZ.length) { setI(i + 1); setSel(null); return; }
     setEnd(true);
-    const r = await submitQuiz(answers);
+    const r = await submitQuiz(answers); // scored and paid by the server, once per account
     if (r.rewarded && r.code) notify(t('Quiz coupon added!'));
   };
   const restart = () => { setI(0); setSel(null); setScore(0); setAnswers([]); setEnd(false); };

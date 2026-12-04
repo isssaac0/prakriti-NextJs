@@ -1,5 +1,5 @@
-// Thin fetch client for the Prakriti backend. Base URL: NEXT_PUBLIC_API_URL (default "/api", rewritten to :4000 in next.config.mjs).
-const BASE = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) || '/api';
+// Thin fetch client for the Prakriti backend. Base URL: NEXT_PUBLIC_API_URL (default "/api", rewritten to :4000 in Next.js config).
+const BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
 let token = null; let onAuthExpired = () => {};
 export const setToken = (t) => { token = t; };
 export const setAuthExpiredHandler = (fn) => { onAuthExpired = fn; };
@@ -19,4 +19,4 @@ export async function api(path, { method = 'GET', body } = {}) {
   return json.data;
 }
 export const get = (p) => api(p); export const post = (p, body = {}) => api(p, { method: 'POST', body });
-export const patch = (p, body) => api(p, { method: 'PATCH', body }); export const put = (p, body) => api(p, { method: 'PUT', body }); export const del = (p) => api(p, { method: 'DELETE' });
+export const patch = (p, body) => api(p, { method: 'PATCH', body }); export const put = (p, body) => api(p, { method: 'PUT', body }); export const del = (p, body) => api(p, { method: 'DELETE', body });

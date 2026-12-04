@@ -2,7 +2,7 @@ import { Router } from 'express';
 import express from 'express';
 import { z } from 'zod';
 import { q, tx } from '../db.js';
-import { ah, ok, parse, HttpError, auth, role } from '../lib.js';
+import { ah, ok, parse, HttpError, auth, role, normalizeIndiaState } from '../lib.js';
 import { totals, checkCoupon } from '../pricing.js';
 import { couponShape } from './catalog.js';
 import * as orders from '../services/orders.js';
@@ -51,7 +51,12 @@ cart.post('/quote', ah(async (req, res) => { // reachable as POST /api/cart/quot
 }));
 
 export const ordersR = Router(); ordersR.use(auth());
-const Addr = z.object({ name: z.string().trim().min(2), phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'), line: z.string().trim().min(6), city: z.string().min(2), state: z.string().min(2), pin: z.string().regex(/^[1-9]\d{5}$/, 'Enter a valid PIN code') });
+const IndiaState = z.string().trim().min(2).transform((s, ctx) => {
+  const norm = normalizeIndiaState(s);
+  if (!norm) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Prakriti serves India only — select a valid Indian state or union territory' });
+  return norm;
+});
+const Addr = z.object({ name: z.string().trim().min(2), phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'), line: z.string().trim().min(6), city: z.string().trim().min(2), state: IndiaState, pin: z.string().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit Indian PIN code') });
 ordersR.post('/', role('CUSTOMER'), ah(async (req, res) => {
   const b = parse(z.object({ lines: Lines, couponCode: z.string().max(30).nullable().optional(), address: Addr, method: z.enum(['COD', 'ONLINE']) }), req.body);
   const o = await orders.createOrder(req.user, { lines: b.lines, couponCode: b.couponCode, address: b.address, method: b.method });

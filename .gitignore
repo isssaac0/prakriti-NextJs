@@ -1,31 +1,38 @@
-# Antigravity / Local AI Project Memory (never commit)
+node_modules/
+backend/node_modules/
+
+dist/
+backend/dist/
+
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!backend/.env.example
+!**/.env.example
+
+backend/.env
+backend/.env.*
+
+*.pem
+*.key
+*.p12
+.vercel/
+.next/
+out/
+next-env.d.ts
 GEMINI.md
 AGENTS.md
 .project-memory/
+.antigravity/
 .agents/
 .agent/
 _agents/
 _agent/
+report/
 
-# Dependencies & Build Outputs
-node_modules/
-backend/node_modules/
-.next/
-out/
-dist/
-build/
-next-env.d.ts
-
-# Environment & Secrets
-.env
-.env.*
-!.env.example
-backend/.env
-backend/.env.*
-!backend/.env.example
-
-# Logs & OS Artifacts
 *.log
-npm-debug.log*
+coverage/
 .DS_Store
 Thumbs.db

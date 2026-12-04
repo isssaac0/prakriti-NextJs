@@ -1,6 +1,5 @@
 'use client';
-
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
@@ -8,12 +7,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import HeroScene from '../components/HeroScene';
 import EcoGlobe from '../components/EcoGlobe';
 import Orbit from '../components/Orbit';
-import { Btn, Marquee, ProductCard, Words, useReveals, EcoCounter, useBuyer, useIsoLayout } from '../components/ui';
-import { useAppReady } from '../components/AppShell';
+import { ReadyContext } from '../components/AppShell';
+import { Btn, Marquee, ProductCard, Words, useReveals, EcoCounter, ECO_HEADLINE_STATS, useBuyer } from '../components/ui';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
 import { ARTICLES, RECIPES } from '../data/content';
 import { CAT_STYLE } from '../data/catalog';
+
+const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 const JOURNEY = [
   { n: '01', state: 'Punjab', place: 'Jalandhar · Phagwara', emoji: '🌾', g: ['#F3E4C2', '#D6A24A'], en: ['Wheat that grew up on canal water and desi compost.', 'Gurmeet ji sows by hand and harvests at dawn.'], hi: ['नहर के पानी और देसी खाद पर पली गेहूँ।', 'गुरमीत जी हाथ से बोते हैं और भोर में कटाई करते हैं।'] },
@@ -55,8 +57,8 @@ function HomeSearch() {
 }
 
 export default function Home({ ready: readyProp }) {
-  const appReady = useAppReady();
-  const ready = readyProp ?? appReady;
+  const readyCtx = useContext(ReadyContext);
+  const ready = readyProp ?? readyCtx;
   const { t, lang } = useI18n(); const root = useRef(); const buyer = useBuyer();
   const products = useStore((s) => s.products); const clubs = useStore((s) => s.clubs);
   const featured = products.filter((p) => p.featured).slice(0, 8);
@@ -167,9 +169,7 @@ export default function Home({ ready: readyProp }) {
             <p className="lead light" data-reveal>{t('Jute bags, banana-leaf wraps, paper-pulp trays and returnable glass jars. Watch our impact meter tick up in real time.')}</p>
             <EcoCounter />
             <div className="eco-mini">
-              <div><b data-count="9400">0</b><span>{t('trees funded')}</span></div>
-              <div><b data-count="2100000">0</b><span>{t('litres of water saved')}</span></div>
-              <div><b data-count="86000">0</b><span>{t('food-km cut')}</span></div>
+              {ECO_HEADLINE_STATS.map(([n, l]) => <div key={l}><b data-count={n}>0</b><span>{t(l)}</span></div>)}
             </div>
             <Btn to="/eco" variant="sun">{t('See our full impact')} →</Btn>
           </div>
@@ -183,8 +183,7 @@ export default function Home({ ready: readyProp }) {
         <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Community buying')}</p><Words className="h2" text={t('Buy together. Pay less.')} /></div><Link href="/clubs" className="link" data-cursor="hover">{t('All Food Clubs')} →</Link></div>
         <div className="grid3">
           {clubs.slice(0, 3).map((c) => {
-            const p = products.find((x) => x.id === c.pid); if (!p) return null;
-            const pct = Math.min(100, (c.members / c.target) * 100);
+            const p = products.find((x) => x.id === c.pid); const pct = Math.min(100, (c.members / c.target) * 100);
             return (
               <Link href="/clubs" className="club-mini" key={c.id} data-reveal data-cursor="hover">
                 <div className="cm-top"><span className="cm-emoji" style={{ background: `linear-gradient(135deg, ${CAT_STYLE[p.cat][0]}, ${CAT_STYLE[p.cat][1]})` }}>{p.emoji}</span><div><h4>{lang === 'hi' ? c.title.hi : c.title.en}</h4><small>{c.area}</small></div></div>

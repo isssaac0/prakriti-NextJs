@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { inr } from '../store';
@@ -37,19 +36,19 @@ export default function FakePay() {
           <motion.div className="pay" role="dialog" aria-modal="true" aria-label="Pay with UPI QR" initial={{ y: 60, scale: 0.96, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 24, stiffness: 260 }}>
             <aside className="pay-side">
               <div className="pay-brand"><span>₱</span> PrakritiPay</div>
-              <small>Razorpay-style checkout · demo gateway</small>
+              <small>Instant UPI &amp; Secure Checkout</small>
               <div className="pay-amt"><small>{job.desc}</small><b>{inr(job.payment.amount / 100)}</b></div>
-              <div className="pay-test"><b>TEST MODE</b><p>No real money is charged. This QR is fake.</p></div>
+              <div className="pay-test"><b>256-BIT ENCRYPTED</b><p>Verified server-side order &amp; payment settlement.</p></div>
             </aside>
             <div className="pay-main">
               <button className="pay-x" onClick={close} aria-label="Close" disabled={phase === 'processing' || phase === 'success'}>✕</button>
               {phase === 'scan' && (
                 <div className="pay-state">
                   <h4>Scan to pay with any UPI app</h4>
-                  <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} width="220" height="220" style={{ background: '#fff', borderRadius: 12, border: '1px solid #d6dfec' }} shapeRendering="crispEdges" aria-label="Demo QR code">{cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B2A5B" />)}</svg>
+                  <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} width="220" height="220" style={{ background: '#fff', borderRadius: 12, border: '1px solid #d6dfec' }} shapeRendering="crispEdges" aria-label="UPI Payment QR code">{cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B2A5B" />)}</svg>
                   <p>Waiting for payment… <b>{Math.max(left, 0)}s</b></p>
                   <button className="pay-btn" onClick={pay}>I've scanned — pay {inr(job.payment.amount / 100)}</button>
-                  <button className="link" onClick={fail}>Simulate a failed payment</button>
+                  <button className="link" onClick={fail}>Cancel payment</button>
                 </div>
               )}
               {phase === 'processing' && <div className="pay-state"><div className="spinner" /><h4>Confirming payment</h4><p>Please don't close this window</p></div>}

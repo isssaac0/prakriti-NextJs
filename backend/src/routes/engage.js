@@ -9,12 +9,13 @@ import * as rw from '../services/rewards.js';
 import { clubShape } from './catalog.js';
 
 export const clubs = Router();
-clubs.get('/', ah(async (_req, res) => { await clubsSvc.settleClubs(); ok(res, (await q('SELECT * FROM food_clubs ORDER BY created_at DESC')).rows.map(clubShape)); }));
+clubs.get('/', ah(async (_req, res) => { await clubsSvc.settleClubs(); ok(res, (await q("SELECT * FROM food_clubs WHERE status<>'CANCELLED' ORDER BY created_at DESC, id ASC")).rows.map(clubShape)); }));
 clubs.use(auth());
 clubs.post('/', role('CUSTOMER'), ah(async (req, res) => {
-  const b = parse(z.object({ pid: z.string(), title: z.object({ en: z.string().min(3).max(80), hi: z.string().max(80).optional() }), area: z.string().trim().min(3).max(80), target: z.number().int().min(2).max(500), price: z.number().positive().max(1e6), days: z.number().int().min(1).max(30).default(7) }), req.body);
-  ok(res, { id: await clubsSvc.createClub(req.user, { pid: b.pid, title_en: b.title.en, title_hi: b.title.hi, area: b.area, target: b.target, price: b.price, days: b.days }) }, 201);
+  const b = parse(z.object({ pid: z.string(), title: z.object({ en: z.string().min(3).max(80), hi: z.string().max(80).optional() }), area: z.string().trim().min(3).max(80), target: z.number().int().min(2).max(500), price: z.number().positive().max(1e6), days: z.number().int().min(1).max(30).default(7), closesAt: z.union([z.number(), z.string()]).optional(), qtyPerMember: z.number().int().min(1).max(100).default(1), enforceMoq: z.boolean().optional() }), req.body);
+  ok(res, { id: await clubsSvc.createClub(req.user, { pid: b.pid, title_en: b.title.en, title_hi: b.title.hi, area: b.area, target: b.target, price: b.price, days: b.days, closesAt: b.closesAt, qtyPerMember: b.qtyPerMember, enforceMoq: b.enforceMoq }) }, 201);
 }));
+clubs.delete('/:id', role('CUSTOMER', 'ADMIN'), ah(async (req, res) => ok(res, await clubsSvc.deleteClub(req.user, req.params.id))));
 clubs.post('/:id/join', role('CUSTOMER'), ah(async (req, res) => ok(res, await clubsSvc.joinClub(req.user, req.params.id), 201)));
 clubs.get('/me/memberships', ah(async (req, res) => {
   await clubsSvc.settleClubs();

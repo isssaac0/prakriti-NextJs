@@ -1,5 +1,5 @@
-import { Gate } from '../../components/AppShell';
 import Clubs from '../../views/Clubs';
+import { Gate } from '../../components/AppShell';
 
 export default function ClubsPage() {
   return (

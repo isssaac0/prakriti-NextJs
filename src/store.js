@@ -1,3 +1,4 @@
+'use client';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STAGE_MS } from './data/catalog';
@@ -46,9 +47,9 @@ export const useStore = create(
         syncTimer = setTimeout(() => { const s = get(); if (!s.user || s.user.role !== 'customer') return; put('/cart', { lines: s.cart.map((l) => ({ key: l.key, pid: l.pid, qty: l.qty, mode: l.mode || 'retail', fid: l.fid, clubId: l.clubId })), couponCode: s.couponCode }).catch(() => {}); }, 600);
       };
       return {
-        lang: 'en', token: null, user: null, hydrated: false, ready: false, config: { demo: false, razorpay: false },
+        lang: 'en', token: null, user: null, ready: false, hydrated: false, config: { demo: false, razorpay: false },
         cart: [], couponCode: null, coupons: [], offers: {}, myCoupons: [], orders: [], subs: [], clubs: [], memberships: [], vault: {},
-        reviews: [], points: 0, spins: 0, quizDone: false, claimed: [], products: [], users: [], harvests: [], requests: [], ecoSaved: 0,
+        reviews: [], points: 0, spins: 0, quizDone: false, claimed: [], products: [], sellers: [], farmers: [], users: [], harvests: [], requests: [], settlements: [], ecoSaved: 0, communityEcoKg: 0,
         toast: null, cartOpen: false,
 
         setLang: (lang) => set({ lang }),
@@ -60,7 +61,7 @@ export const useStore = create(
           setToken(get().token);
           const d = await guard(() => GET('/bootstrap'), true);
           if (d.ok === false) { set({ ready: true }); get().notify(d.error, 'err'); return; }
-          set({ products: d.products, offers: d.offers, clubs: d.clubs, reviews: d.reviews, coupons: d.coupons, config: d.config, ready: true });
+          set({ products: d.products, offers: d.offers, clubs: d.clubs, reviews: d.reviews, coupons: d.coupons, sellers: d.sellers || [], farmers: d.farmers || [], communityEcoKg: d.ecoKg || 0, config: d.config, ready: true });
           if (get().token) await get().refreshUser();
         },
         // reload everything that belongs to the signed-in user (role-scoped on the server)
@@ -68,18 +69,37 @@ export const useStore = create(
           const u = get().user; if (!u) return;
           const role = u.role; const next = {};
           try {
-            const extra = role === 'customer' ? Promise.all([GET('/rewards/me'), GET('/clubs/me/memberships'), GET('/subscriptions'), GET('/coupons'), GET('/eco/me')])
-              : role === 'farmer' ? Promise.all([GET('/farmers/me/harvests'), GET('/farmers/me/requests'), GET('/farmers/me/offers')])
-              : role === 'admin' ? Promise.all([GET('/admin/users'), GET('/admin/coupons')]) : null;
-            const [me, orders, ex] = await Promise.all([GET('/auth/me'), GET('/orders'), extra]); // one round trip instead of three in a row
-            next.user = { ...u, ...me.user }; next.orders = orders;
-            if (role === 'customer') { const [rw, cl, subs, cp, eco] = ex; Object.assign(next, { points: rw.points, spins: rw.spins, quizDone: rw.quizDone, claimed: rw.claimed, myCoupons: rw.myCoupons, memberships: cl.memberships, vault: { [u.id]: cl.vault }, subs, coupons: cp.coupons, ecoSaved: eco.plasticSavedKg }); }
-            if (role === 'farmer') { const [h, r, o] = ex; Object.assign(next, { harvests: h, requests: r }); next.offers = { ...get().offers, ...o }; }
-            if (role === 'admin') { const [us, cp] = ex; Object.assign(next, { users: us, coupons: cp }); }
+            const me = await GET('/auth/me'); next.user = { ...u, ...me.user };
+            next.orders = await GET('/orders');
+            if (role === 'customer') {
+              const [rw, cl, subs, cp, eco] = await Promise.all([GET('/rewards/me'), GET('/clubs/me/memberships'), GET('/subscriptions'), GET('/coupons'), GET('/eco/me')]);
+              Object.assign(next, { points: rw.points, spins: rw.spins, quizDone: rw.quizDone, claimed: rw.claimed, myCoupons: rw.myCoupons, memberships: cl.memberships, vault: { [u.id]: cl.vault }, subs, coupons: cp.coupons, ecoSaved: eco.plasticSavedKg });
+            }
+            if (role === 'farmer') { const [h, r, o, st] = await Promise.all([GET('/farmers/me/harvests'), GET('/farmers/me/requests'), GET('/farmers/me/offers'), GET('/farmers/me/settlements')]); Object.assign(next, { harvests: h, requests: r, settlements: st }); next.offers = { ...get().offers, ...o }; }
+            if (role === 'admin') { const [us, cp] = await Promise.all([GET('/admin/users'), GET('/admin/coupons')]); Object.assign(next, { users: us, coupons: cp }); }
             set(next);
           } catch (e) { if (e.status === 401) get().logout(); }
         },
-        refreshCatalog: async () => { const d = await guard(() => GET('/bootstrap'), true); if (d.ok !== false) set({ products: d.products, offers: { ...d.offers, ...(get().user?.role === 'farmer' ? get().offers : {}) }, clubs: d.clubs, reviews: d.reviews }); },
+        refreshCatalog: async () => { const d = await guard(() => GET('/bootstrap'), true); if (d.ok !== false) set({ products: d.products, offers: { ...d.offers, ...(get().user?.role === 'farmer' ? get().offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || get().sellers, farmers: d.farmers || get().farmers, communityEcoKg: d.ecoKg ?? get().communityEcoKg }); },
+        // light status re-check so a seller/farmer sees admin approval without reloading the page
+        syncSession: async () => {
+          const u = get().user; if (!u || !get().token) return;
+          try {
+            const me = await GET('/auth/me'); const was = u.status; const now = me.user.status;
+            if (now !== was || me.user.farmerId !== u.farmerId || me.user.sellerId !== u.sellerId) {
+              set({ user: { ...get().user, ...me.user } });
+              if (was === 'pending' && now === 'active') { await get().refreshUser(); get().notify('Your account has been approved — you can now list products'); }
+            }
+          } catch (e) { if (e.status === 401) get().logout(); }
+        },
+        // background catalogue refresh: same data as refreshCatalog, but only touches state when something actually changed
+        pollCatalog: async () => {
+          const d = await guard(() => GET('/bootstrap'), true); if (d.ok === false) return;
+          const s = get();
+          const next = { products: d.products, offers: { ...d.offers, ...(s.user?.role === 'farmer' ? s.offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || s.sellers, farmers: d.farmers || s.farmers, communityEcoKg: d.ecoKg ?? s.communityEcoKg };
+          const sig = (o) => JSON.stringify([o.products, o.offers, o.clubs, o.reviews, o.sellers, o.farmers]);
+          if (sig(next) !== sig(s)) set(next);
+        },
         refreshOrders: async () => { if (get().user) { const o = await guard(() => GET('/orders'), true); if (Array.isArray(o)) set({ orders: o }); } },
 
         // ---------- auth ----------
@@ -96,9 +116,24 @@ export const useStore = create(
         },
         login: async ({ email, password, role }) => guard(async () => get()._session(await post('/auth/login', { email, password, role: role?.toUpperCase() }))),
         // registering never signs the person in — they sign in afterwards
-        register: async ({ name, email, password, role, city }) => guard(async () => { const d = await post('/auth/register', { name, email, password, role: role?.toUpperCase(), city }); return { ok: true, user: d.user }; }),
+        register: async (payload) => guard(async () => {
+          const d = await post('/auth/register', { ...payload, role: payload.role?.toUpperCase() });
+          await get().refreshCatalog();
+          return { ok: true, user: d.user };
+        }),
         demoLogin: async (role) => guard(async () => get()._session(await post('/auth/demo-login', { role: role.toUpperCase() }))),
-        logout: () => { setToken(null); set({ token: null, user: null, cart: [], couponCode: null, cartOpen: false, orders: [], subs: [], memberships: [], vault: {}, points: 0, spins: 0, quizDone: false, claimed: [], myCoupons: [], users: [], harvests: [], requests: [], ecoSaved: 0 }); get().refreshCatalog(); },
+        logout: () => { setToken(null); set({ token: null, user: null, cart: [], couponCode: null, cartOpen: false, orders: [], subs: [], memberships: [], vault: {}, points: 0, spins: 0, quizDone: false, claimed: [], myCoupons: [], users: [], harvests: [], requests: [], settlements: [], ecoSaved: 0 }); get().refreshCatalog(); },
+        updateProfile: async (payload) => guard(async () => {
+          const d = await patch('/users/me', payload);
+          set({ user: { ...get().user, ...d.user } });
+          await get().refreshCatalog();
+          return { ok: true, user: d.user };
+        }),
+        deleteAccount: async ({ password, confirm }) => guard(async () => {
+          await del('/users/me', { password, confirm });
+          get().logout();
+          return { ok: true };
+        }, true),
 
         // ---------- cart (basket UI state is local; the server re-prices everything at checkout) ----------
         addToCart: (pid, qty = 1, extra = {}) => {
@@ -158,27 +193,11 @@ export const useStore = create(
             if (!res.ok) { await get().refreshCatalog(); return { error: res.reason || 'Payment failed' }; }
           }
           set({ cart: [], couponCode: null }); syncCart();
-          await get().refreshOrders(); // one quick call so the success screen has the full order…
-          get().refreshUser(); get().refreshCatalog(); // …everything else refreshes in the background
+          await Promise.all([get().refreshUser(), get().refreshCatalog()]);
           order = get().orders.find((o) => o.id === order.id) || order;
           return { order, earned: Math.floor(order.total / 10), eligible: order.total >= 1000 };
         },
-        // moves the order forward one stage; the UI updates instantly and rolls back if the server refuses
-        advanceOrder: async (id) => {
-          const prev = get().orders;
-          const bump = (i) => (i.stage < 6 ? { ...i, stage: i.stage + 1 } : i);
-          set({ orders: prev.map((o) => { if (o.id !== id) return o; const items = o.items.map(bump); return { ...o, items, stage: Math.min(...items.map((i) => i.stage)) }; }) });
-          const r = await guard(() => post(`/orders/${id}/advance`));
-          if (r?.ok === false) { set({ orders: prev }); return false; }
-          get().refreshOrders(); return true;
-        },
-        advanceRequest: async (id) => {
-          const prev = get().requests;
-          set({ requests: prev.map((r) => (r.id === id && (r.stage || 0) < 6 ? { ...r, stage: (r.stage || 0) + 1 } : r)) });
-          const r = await guard(() => post(`/farmers/requests/${id}/advance`));
-          if (r?.ok === false) { set({ requests: prev }); return false; }
-          return true;
-        },
+        advanceOrder: async (id) => { await guard(() => post(`/orders/${id}/advance`)); await get().refreshOrders(); },
         cancelOrder: async (id) => { const r = await guard(() => post(`/orders/${id}/cancel`)); await get().refreshUser(); return r; },
 
         // ---------- subscriptions ----------
@@ -200,13 +219,23 @@ export const useStore = create(
         },
         refundMembership: async (mid) => { try { const r = await post(`/clubs/memberships/${mid}/refund`); await Promise.all([get().refreshUser(), get().refreshCatalog()]); return { ok: true, ...r }; } catch (e) { return { ok: false, error: errMsg(e) }; } },
         settleClubs: async () => { // server settles expired clubs; we just re-read
-          const before = get().vault[get().user?.id]?.balance || 0;
+          const uid = get().user?.id;
+          const hadVault = Boolean(uid && get().vault[uid]);
+          const before = (uid && get().vault[uid]?.balance) || 0;
           const c = await guard(() => GET('/clubs'), true); if (Array.isArray(c)) set({ clubs: c });
-          if (get().user?.role === 'customer') { const cl = await guard(() => GET('/clubs/me/memberships'), true); if (cl.memberships) { const gained = cl.vault.balance - before; set({ memberships: cl.memberships, vault: { [get().user.id]: cl.vault } }); if (gained > 0 && before >= 0) get().notify(`${inr(gained)} credited to your Vault — a club you joined did not fill in time`); } }
+          if (get().user?.role === 'customer') {
+            const cl = await guard(() => GET('/clubs/me/memberships'), true);
+            if (cl.memberships) {
+              const gained = cl.vault.balance - before;
+              set({ memberships: cl.memberships, vault: { [uid]: cl.vault } });
+              if (hadVault && gained > 0) get().notify(`${inr(gained)} credited to your Vault — a club you joined did not fill in time`);
+            }
+          }
           return 0;
         },
         fastForwardClub: async (id) => { await guard(() => post(`/clubs/${id}/dev/fast-forward`)); return get().settleClubs(); }, // development builds only
         createClub: async (c) => { const r = await guard(() => post('/clubs', c)); if (r.ok === false) return null; await get().refreshCatalog(); return r.id; },
+        deleteClub: async (id) => { const r = await guard(() => del(`/clubs/${id}`)); if (r.ok === false) return { ok: false, error: r.error }; await Promise.all([get().refreshUser(), get().refreshCatalog()]); return { ok: true, ...r }; },
 
         // ---------- reviews & rewards ----------
         addReview: async ({ sellerId, rating, text }) => { const r = await guard(() => post('/reviews', { targetId: sellerId, rating, text })); if (r.ok !== false) await get().refreshCatalog(); return r; },
@@ -220,7 +249,27 @@ export const useStore = create(
         // ---------- seller / farmer / admin ----------
         createCoupon: async (c) => { const r = await guard(() => post('/admin/coupons', { code: c.code, type: c.type, value: c.value, min: c.min, max: c.max, label: c.label })); await get().refreshUser(); return r; },
         toggleCoupon: async (code) => { await guard(() => patch(`/admin/coupons/${code}/toggle`)); await get().refreshUser(); },
-        setOffer: async (pid, p) => { set({ offers: { ...get().offers, [pid]: { ...get().offers[pid], ...p } } }); const r = await guard(() => put(`/farmers/me/offers/${pid}`, p)); if (r.ok === false) get().refreshUser(); },
+        setOffer: async (pid, p) => {
+          const prev = get().offers[pid];
+          set({ offers: { ...get().offers, [pid]: { fid: get().user?.farmerId, active: true, days: '3–5', stock: 100, ...prev, ...p } } });
+          const r = await guard(() => put(`/farmers/me/offers/${pid}`, p));
+          if (r.ok === false) await Promise.all([get().refreshUser(), get().refreshCatalog()]);
+          else await Promise.all([get().refreshCatalog(), get().refreshUser()]);
+          return r;
+        },
+        deleteOffer: async (pid) => {
+          const r = await guard(() => del(`/farmers/me/offers/${pid}`));
+          if (r.ok !== false) await Promise.all([get().refreshCatalog(), get().refreshUser()]);
+          return r;
+        },
+        addFarmerProduct: async (p) => {
+          const r = await guard(() => post('/farmers/me/products', p));
+          if (r.ok !== false) await Promise.all([get().refreshCatalog(), get().refreshUser()]);
+          return r;
+        },
+        updateHarvest: async (id, data) => { const r = await guard(() => patch(`/farmers/me/harvests/${id}`, data)); if (r.ok !== false) await get().refreshUser(); return r; },
+        deleteHarvest: async (id) => { const r = await guard(() => del(`/farmers/me/harvests/${id}`)); if (r.ok !== false) await get().refreshUser(); return r; },
+        sendWholesaleRequest: async (fid, data) => guard(() => post(`/farmers/${fid}/requests`, data)),
         setStock: async (id, stock) => { set({ products: get().products.map((p) => (p.id === id ? { ...p, stock: Math.max(0, stock) } : p)) }); const r = await guard(() => patch(`/products/${id}`, { stock: Math.max(0, stock) })); if (r.ok === false) get().refreshCatalog(); },
         setPrice: async (id, price) => { const v = Math.max(1, price); set({ products: get().products.map((p) => (p.id === id ? { ...p, price: v } : p)) }); const r = await guard(() => patch(`/products/${id}`, { price: v })); if (r.ok === false) get().refreshCatalog(); },
         addProduct: async (p) => { const r = await guard(() => post('/products', { en: p.en, hi: p.hi, cat: p.cat, price: p.price, unit: p.unit, emoji: p.emoji, origin: p.origin, stock: p.stock, badge: p.badge, tags: p.tags })); await get().refreshCatalog(); return r; },
@@ -245,6 +294,7 @@ export const useStore = create(
 setAuthExpiredHandler(() => { const s = useStore.getState(); if (s.user) { s.logout(); s.notify('Your session expired — please sign in again', 'err'); } });
 
 import { useEffect, useState } from 'react';
+// Deterministic initial timestamp keeps SSR and first client render identical; useEffect updates to real time.
 const STATIC_NOW = Date.UTC(2026, 10, 1);
 export function useNow(ms = 1000) {
   const [n, setN] = useState(STATIC_NOW);

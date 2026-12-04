@@ -1,10 +1,10 @@
 'use client';
-
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
+import { AnimatePresence } from 'framer-motion';
 import { Words, useReveals } from '../components/ui';
 
 const ITEMS = ['milk', 'curd', 'bread', 'eggs', 'basket', 'atta', 'paneer', 'banana'];
@@ -28,9 +28,10 @@ export default function Subscribe() {
   const set = (pid, d) => setSel((s) => ({ ...s, [pid]: Math.max(0, (s[pid] || 0) + d) }));
   const start = async () => {
     if (!user) return router.push('/auth?next=/subscribe'); if (!items.length) return notify(t('Pick at least one item'), 'err'); if (busy) return;
-    setBusy(true); const r = await addSub({ items, durM: dur.m, freq: freq.id }); setBusy(false);
+    setBusy(true); const r = await addSub({ items, durM: dur.m, freq: freq.id }); setBusy(false); // server prices the plan; Razorpay authorises the first instalment
     if (r.ok) notify(t('Subscription started — first instalment paid!')); else if (r.error) notify(r.error, 'err');
   };
+  const plan = { items: items.map((i) => { const p = products.find((x) => x.id === i.pid); return { emoji: p?.emoji, name: p?.en, qty: i.qty }; }), freqLabel: lang === 'hi' ? freq.hi : freq.en, durM: dur.m, total: calc.total, deliveries: calc.deliveries };
   return (
     <div ref={root} className="page wrap">
       <header className="page-head"><p className="eyebrow">{t('Subscription basket')}</p><Words as="h1" className="h1" text={t('Never run out of the good stuff.')} /><p className="lead" data-reveal>{t('Milk, bread, vegetables and essentials on repeat — at up to 15% less. Pause or cancel anytime.')}</p></header>

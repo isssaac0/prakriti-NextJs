@@ -12,7 +12,7 @@ export const CHALLENGES = [
   { id: 'ch1', points: 100, en: 'Place an order of ₹1,000+' }, { id: 'ch2', points: 60, en: 'Join a Food Club' }, { id: 'ch3', points: 50, en: 'Complete the Eco Quiz' },
   { id: 'ch4', points: 80, en: 'Start a subscription' }, { id: 'ch5', points: 40, en: 'Review a seller' },
 ];
-export const ECO_PER_ORDER_KG = 0.18;
+export const ECO_PER_ORDER_KG = 0.06;
 
 export async function ensure(c, uid) { await c.query('INSERT INTO user_rewards(user_id) VALUES ($1) ON CONFLICT DO NOTHING', [uid]); }
 /** Ledger entry + balance change in one statement pair. dedupeKey makes the grant idempotent (unique per user). Returns false if already granted. */

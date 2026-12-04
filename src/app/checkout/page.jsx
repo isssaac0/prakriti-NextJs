@@ -1,5 +1,5 @@
-import { Gate } from '../../components/AppShell';
 import Checkout from '../../views/Checkout';
+import { Gate } from '../../components/AppShell';
 
 export default function CheckoutPage() {
   return (

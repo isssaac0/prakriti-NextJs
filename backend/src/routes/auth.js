@@ -3,24 +3,58 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { q, tx } from '../db.js';
-import { ah, ok, parse, HttpError, signToken, auth, rid } from '../lib.js';
+import { ah, ok, parse, HttpError, signToken, auth, rid, normalizeIndiaState } from '../lib.js';
 import { config } from '../config.js';
 
 export const r = Router();
 const pwd = z.string().min(8, 'Password must be at least 8 characters').max(72).refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Password needs a letter and a number');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const OptIndiaState = z.string().trim().max(60).optional().transform((s, ctx) => {
+  if (!s) return undefined;
+  const norm = normalizeIndiaState(s);
+  if (!norm) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Prakriti serves India only — select a valid Indian state or union territory' });
+  return norm;
+});
 const DUMMY = bcrypt.hashSync('not-a-real-password', 10); // equalises timing for unknown emails
 const pub = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role.toLowerCase(), city: u.city, phone: u.phone, status: u.status, emailVerified: u.email_verified, sellerId: u.seller_id || undefined, farmerId: u.farmer_id || undefined });
 const load = async (id) => (await q('SELECT u.*,(SELECT id FROM seller_profiles WHERE user_id=u.id) seller_id,(SELECT id FROM farmer_profiles WHERE user_id=u.id) farmer_id FROM users u WHERE u.id=$1', [id])).rows[0];
 
 r.post('/register', ah(async (req, res) => {
-  const b = parse(z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().email().max(120), password: pwd, role: z.enum(['CUSTOMER', 'SELLER', 'FARMER']).default('CUSTOMER'), city: z.string().trim().max(60).optional() }), req.body);
+  const yr = new Date().getFullYear();
+  const b = parse(z.object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email().max(120),
+    password: pwd,
+    role: z.enum(['CUSTOMER', 'SELLER', 'FARMER']).default('CUSTOMER'),
+    city: z.string().trim().max(60).optional(),
+    phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number').optional().or(z.literal('')),
+    state: OptIndiaState,
+    village: z.string().trim().max(80).optional(),
+    acres: z.coerce.number().int().min(1).max(50000).optional(),
+    crops: z.string().trim().max(200).optional(),
+    since: z.coerce.number().int().min(1950).max(yr).optional(),
+    bio: z.string().trim().max(500).optional(),
+    owner: z.string().trim().max(80).optional(),
+  }), req.body);
   const hash = await bcrypt.hash(b.password, 10);
   const status = b.role === 'CUSTOMER' ? 'active' : 'pending'; // sellers/farmers need admin approval; ADMIN can never be self-registered
+  const userCity = b.city || b.village || null;
+  const phone = b.phone || null;
   const user = await tx(async (c) => {
-    const u = (await c.query('INSERT INTO users(name,email,password_hash,role,status,city) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [b.name, b.email, hash, b.role, status, b.city || null])).rows[0];
-    if (b.role === 'SELLER') await c.query('INSERT INTO seller_profiles(id,user_id,name,owner,city) VALUES ($1,$2,$3,$3,$4)', [rid('s-'), u.id, b.name, b.city || null]);
-    if (b.role === 'FARMER') await c.query('INSERT INTO farmer_profiles(id,user_id,name,village) VALUES ($1,$2,$3,$4)', [rid('f-'), u.id, b.name, b.city || null]);
+    const u = (await c.query('INSERT INTO users(name,email,password_hash,role,status,city,phone) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id', [b.name, b.email, hash, b.role, status, userCity, phone])).rows[0];
+    if (b.role === 'SELLER') {
+      await c.query(
+        'INSERT INTO seller_profiles(id,user_id,name,owner,city,state,since,hue,bio_en,bio_hi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+        [rid('s-'), u.id, b.name, b.owner || b.name, b.city || null, b.state || null, b.since || yr, '#8DBE6E', b.bio || null, b.bio || null],
+      );
+    }
+    if (b.role === 'FARMER') {
+      const loc = [b.village, b.city].filter(Boolean).join(', ') || null;
+      await c.query(
+        'INSERT INTO farmer_profiles(id,user_id,name,village,state,acres,crops,since,hue,bio_en,bio_hi) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+        [rid('f-'), u.id, b.name, loc, b.state || null, b.acres ?? null, b.crops || null, b.since || yr, '#E0B050', b.bio || null, b.bio || null],
+      );
+    }
     return u;
   }).catch((e) => { if (e.code === '23505') throw new HttpError(409, 'An account with this email already exists', 'EMAIL_TAKEN'); throw e; });
   const tok = crypto.randomBytes(24).toString('hex');
@@ -76,13 +110,120 @@ r.post('/verify-email', ah(async (req, res) => {
 export const users = Router();
 users.use(auth());
 users.patch('/me', ah(async (req, res) => {
-  const b = parse(z.object({ name: z.string().trim().min(2).max(80).optional(), city: z.string().trim().max(60).optional(), phone: z.string().regex(/^[6-9]\d{9}$/).optional() }).strict(), req.body); // `.strict()` rejects role/status etc.
-  await q('UPDATE users SET name=COALESCE($2,name), city=COALESCE($3,city), phone=COALESCE($4,phone) WHERE id=$1', [req.user.id, b.name, b.city, b.phone]);
+  const yr = new Date().getFullYear();
+  const b = parse(z.object({
+    name: z.string().trim().min(2).max(80).optional(),
+    city: z.string().trim().max(60).optional(),
+    phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number').optional().or(z.literal('')),
+    owner: z.string().trim().min(2).max(80).optional(),
+    village: z.string().trim().min(2).max(80).optional(),
+    state: OptIndiaState,
+    acres: z.coerce.number().int().min(1).max(50000).optional(),
+    crops: z.string().trim().max(200).optional(),
+    since: z.coerce.number().int().min(1950).max(yr).optional(),
+    bio: z.string().trim().max(500).optional(),
+  }).strict(), req.body); // `.strict()` rejects role/status/email etc.
+  const phoneVal = b.phone === '' ? null : b.phone;
+  const userCity = b.city !== undefined ? (b.city || null) : undefined;
+  await tx(async (c) => {
+    await c.query(
+      'UPDATE users SET name=COALESCE($2,name), city=CASE WHEN $3::boolean THEN $4 ELSE city END, phone=CASE WHEN $5::boolean THEN $6 ELSE phone END WHERE id=$1',
+      [req.user.id, b.name ?? null, userCity !== undefined, userCity ?? null, b.phone !== undefined, phoneVal ?? null],
+    );
+    if (req.user.role === 'SELLER' && req.user.seller_id) {
+      await c.query(
+        'UPDATE seller_profiles SET name=COALESCE($2,name), owner=COALESCE($3,owner), city=COALESCE($4,city), state=COALESCE($5,state), since=COALESCE($6,since), bio_en=CASE WHEN $7::boolean THEN $8 ELSE bio_en END, bio_hi=CASE WHEN $7::boolean THEN $8 ELSE bio_hi END WHERE id=$1',
+        [req.user.seller_id, b.name ?? null, b.owner ?? null, b.city ?? null, b.state ?? null, b.since ?? null, b.bio !== undefined, b.bio || null],
+      );
+    }
+    if (req.user.role === 'FARMER' && req.user.farmer_id) {
+      await c.query(
+        'UPDATE farmer_profiles SET name=COALESCE($2,name), village=COALESCE($3,village), state=COALESCE($4,state), acres=COALESCE($5,acres), crops=COALESCE($6,crops), since=COALESCE($7,since), bio_en=CASE WHEN $8::boolean THEN $9 ELSE bio_en END, bio_hi=CASE WHEN $8::boolean THEN $9 ELSE bio_hi END WHERE id=$1',
+        [req.user.farmer_id, b.name ?? null, b.village ?? null, b.state ?? null, b.acres ?? null, b.crops ?? null, b.since ?? null, b.bio !== undefined, b.bio || null],
+      );
+    }
+  });
   ok(res, { user: pub(await load(req.user.id)) });
+}));
+
+users.delete('/me', ah(async (req, res) => {
+  if (req.user.role === 'ADMIN') throw new HttpError(403, 'Admin accounts cannot be deleted', 'FORBIDDEN');
+  const b = parse(z.object({
+    password: z.string().min(1, 'Password is required').max(72),
+    confirm: z.literal('DELETE'),
+  }), req.body);
+  const row = (await q('SELECT password_hash FROM users WHERE id=$1', [req.user.id])).rows[0];
+  if (!row || !(await bcrypt.compare(b.password, row.password_hash))) {
+    throw new HttpError(401, 'Incorrect password', 'BAD_CREDENTIALS');
+  }
+  await tx(async (c) => {
+    const uid = req.user.id;
+    await c.query("UPDATE subscriptions SET status='cancelled' WHERE user_id=$1 AND status IN ('active','paused','pending')", [uid]);
+    await c.query('DELETE FROM addresses WHERE user_id=$1', [uid]);
+    await c.query('DELETE FROM carts WHERE user_id=$1', [uid]);
+    await c.query('DELETE FROM password_reset_tokens WHERE user_id=$1', [uid]);
+    await c.query('DELETE FROM email_verification_tokens WHERE user_id=$1', [uid]);
+    await c.query('DELETE FROM user_rewards WHERE user_id=$1', [uid]);
+    await c.query('DELETE FROM coupons WHERE owner_user_id=$1', [uid]);
+
+    if (req.user.role === 'SELLER' && req.user.seller_id) {
+      const sid = req.user.seller_id;
+      await c.query('UPDATE products SET active=FALSE WHERE seller_id=$1', [sid]);
+      const refs = (await c.query('SELECT (SELECT count(*)::int FROM products WHERE seller_id=$1)+(SELECT count(*)::int FROM order_items WHERE seller_id=$1)+(SELECT count(*)::int FROM seller_settlements WHERE seller_id=$1) n', [sid])).rows[0].n;
+      if (refs === 0) await c.query('DELETE FROM seller_profiles WHERE id=$1', [sid]);
+      else await c.query('UPDATE seller_profiles SET user_id=NULL WHERE id=$1', [sid]);
+    }
+    if (req.user.role === 'FARMER' && req.user.farmer_id) {
+      const fid = req.user.farmer_id;
+      await c.query('UPDATE farmer_offers SET active=FALSE, stock=0 WHERE farmer_id=$1', [fid]);
+      await c.query('DELETE FROM harvests WHERE farmer_id=$1', [fid]);
+      await c.query('DELETE FROM buyer_requests WHERE farmer_id=$1', [fid]);
+      const refs = (await c.query('SELECT (SELECT count(*)::int FROM farmer_offers WHERE farmer_id=$1)+(SELECT count(*)::int FROM order_items WHERE farmer_id=$1)+(SELECT count(*)::int FROM seller_settlements WHERE farmer_id=$1) n', [fid])).rows[0].n;
+      if (refs === 0) await c.query('DELETE FROM farmer_profiles WHERE id=$1', [fid]);
+      else await c.query('UPDATE farmer_profiles SET user_id=NULL WHERE id=$1', [fid]);
+    }
+
+    const hist = (await c.query(
+      `SELECT (SELECT count(*)::int FROM orders WHERE user_id=$1)
+        + (SELECT count(*)::int FROM payments WHERE user_id=$1)
+        + (SELECT count(*)::int FROM club_memberships WHERE user_id=$1)
+        + (SELECT count(*)::int FROM subscriptions WHERE user_id=$1)
+        + (SELECT count(*)::int FROM food_clubs WHERE host_user_id=$1)
+        + (SELECT count(*)::int FROM coupon_redemptions WHERE user_id=$1)
+        + (SELECT count(*)::int FROM eco_contributions WHERE user_id=$1)
+        + (SELECT count(*)::int FROM reward_transactions WHERE user_id=$1)
+        + (SELECT count(*)::int FROM challenge_claims WHERE user_id=$1)
+        + (SELECT count(*)::int FROM reviews WHERE user_id=$1)
+        + (SELECT count(*)::int FROM order_status_history WHERE changed_by=$1)
+        + (SELECT count(*)::int FROM refunds WHERE requested_by=$1)
+        + (SELECT count(*)::int FROM admin_logs WHERE admin_id=$1) AS n`,
+      [uid],
+    )).rows[0].n;
+    if (hist === 0) {
+      await c.query('DELETE FROM users WHERE id=$1', [uid]);
+    } else {
+      await c.query(
+        "UPDATE users SET name='Deleted Account', email=$2, password_hash='DELETED', phone=NULL, city=NULL, status='suspended' WHERE id=$1",
+        [uid, `deleted-${uid}@deleted.prakriti.local`],
+      );
+    }
+  });
+  ok(res, { deleted: true });
 }));
 users.get('/me/addresses', ah(async (req, res) => ok(res, (await q('SELECT id,name,phone,line,city,state,pin FROM addresses WHERE user_id=$1 ORDER BY created_at DESC', [req.user.id])).rows)));
 users.post('/me/addresses', ah(async (req, res) => {
-  const b = parse(z.object({ name: z.string().trim().min(2), phone: z.string().regex(/^[6-9]\d{9}$/), line: z.string().trim().min(6), city: z.string().min(2), state: z.string().min(2), pin: z.string().regex(/^[1-9]\d{5}$/) }), req.body);
+  const b = parse(z.object({
+    name: z.string().trim().min(2),
+    phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+    line: z.string().trim().min(6),
+    city: z.string().trim().min(2),
+    state: z.string().trim().min(2).transform((s, ctx) => {
+      const n = normalizeIndiaState(s);
+      if (!n) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Prakriti serves India only — select a valid Indian state or union territory' });
+      return n;
+    }),
+    pin: z.string().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit Indian PIN code'),
+  }), req.body);
   const a = (await q('INSERT INTO addresses(user_id,name,phone,line,city,state,pin) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id', [req.user.id, b.name, b.phone, b.line, b.city, b.state, b.pin])).rows[0];
   ok(res, { id: a.id }, 201);
 }));

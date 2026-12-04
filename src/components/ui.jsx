@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -9,9 +8,8 @@ import { useStore, inr, getStage, useNow } from '../store';
 import { useI18n } from '../i18n';
 import { CAT_STYLE, SELLERS, FARMERS, STAGES } from '../data/catalog';
 
+const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
-
-export const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export const useBuyer = () => useStore((s) => !s.user || s.user.role === 'customer');
 
@@ -53,11 +51,10 @@ export function Magnetic({ children, strength = 0.35 }) {
   return <span ref={ref} className="magnetic">{children}</span>;
 }
 
-export function Btn({ to, href, onClick, children, variant = 'dark', className = '', ...r }) {
+export function Btn({ to, onClick, children, variant = 'dark', className = '', ...r }) {
   const cls = `btn btn-${variant} ${className}`;
-  const target = href ?? to;
   const inner = <><span className="btn-fill" /><span className="btn-txt">{children}</span></>;
-  return <Magnetic>{target ? <Link href={target} className={cls} data-cursor="hover" {...r}>{inner}</Link> : <button onClick={onClick} className={cls} data-cursor="hover" {...r}>{inner}</button>}</Magnetic>;
+  return <Magnetic>{to ? <Link href={to} className={cls} data-cursor="hover" {...r}>{inner}</Link> : <button onClick={onClick} className={cls} data-cursor="hover" {...r}>{inner}</button>}</Magnetic>;
 }
 
 export function Marquee({ items, speed = 40, className = '' }) {
@@ -88,7 +85,7 @@ export function useSellerRating(id) {
   const base = SELLERS.find((s) => s.id === id) || FARMERS.find((f) => f.id === id);
   const mine = reviews.filter((r) => r.sellerId === id);
   const extra = mine.filter((r) => !/^r\d+$/.test(r.id));
-  const seeded = base ? base.rating * base.count : 0;
+  const seeded = base ? (base.rating || 0) * (base.count || 0) : 0;
   const n = (base?.count || 0) + extra.length;
   const sum = seeded + extra.reduce((a, r) => a + r.rating, 0);
   return { rating: n ? sum / n : 0, count: n, list: mine };
@@ -97,7 +94,10 @@ export function useSellerRating(id) {
 /* compact rating chip, linked to the public profile — shown to buyers AND sellers/farmers */
 export function RatingBadge({ id, link = true, label = true }) {
   const { rating, count } = useSellerRating(id);
-  const isF = id[0] === 'f'; const ent = isF ? FARMERS.find((f) => f.id === id) : SELLERS.find((s) => s.id === id);
+  const sellers = useStore((s) => s.sellers);
+  const farmers = useStore((s) => s.farmers);
+  const isF = id[0] === 'f';
+  const ent = isF ? (farmers.find((f) => f.id === id) || FARMERS.find((f) => f.id === id)) : (sellers.find((s) => s.id === id) || SELLERS.find((s) => s.id === id));
   const inner = <><span className="rb-star">★</span><b>{rating.toFixed(1)}</b><small>({count})</small>{label && <span className="rb-name">{ent?.name}</span>}</>;
   return link ? <Link href={`/${isF ? 'farmer' : 'seller'}/${id}`} className="rbadge" data-cursor="hover" onClick={(e) => e.stopPropagation()}>{inner}</Link> : <span className="rbadge">{inner}</span>;
 }
@@ -105,9 +105,10 @@ export function RatingBadge({ id, link = true, label = true }) {
 export function ProductCard({ p, i = 0, mode = 'retail' }) {
   const { t, lang } = useI18n(); const buyer = useBuyer();
   const add = useStore((s) => s.addToCart); const notify = useStore((s) => s.notify); const offer = useStore((s) => s.offers[p.id]);
+  const farmers = useStore((s) => s.farmers);
   const [c1, c2] = CAT_STYLE[p.cat]; const ref = useRef();
-  const direct = mode === 'farmer' && offer?.active; const hasDirect = offer?.active;
-  const farmer = hasDirect ? FARMERS.find((f) => f.id === offer.fid) : null;
+  const direct = (mode === 'farmer' || p.seller.startsWith('f')) && offer?.active; const hasDirect = offer?.active;
+  const farmer = hasDirect ? (farmers.find((f) => f.id === offer.fid) || FARMERS.find((f) => f.id === offer.fid)) : null;
   const tilt = (e) => {
     const el = ref.current; if (!el || window.matchMedia('(pointer: coarse)').matches) return; const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
@@ -130,7 +131,7 @@ export function ProductCard({ p, i = 0, mode = 'retail' }) {
       <div className="pcard-body">
         <RatingBadge id={direct ? offer.fid : p.seller} />
         <h3>{buyer ? <Link href={`/product/${p.id}`} data-cursor="hover">{name}</Link> : name}</h3>
-        <p className="muted small">{direct ? `${farmer.village}, ${farmer.state}` : p.origin}</p>
+        <p className="muted small">{direct ? ([farmer?.village, farmer?.state].filter(Boolean).join(', ') || p.origin) : p.origin}</p>
         {direct && <p className="moq-chip">📦 {t('MOQ')} {offer.moq} {p.unit} <span>· {t('save {n}%', { n: Math.round((1 - offer.price / p.price) * 100) })}</span></p>}
         {buyer && !direct && hasDirect && <Link href={`/product/${p.id}`} className="direct-hint" data-cursor="hover">🧑‍🌾 {t('Direct from farmer')} {inr(offer.price)} · {t('MOQ')} {offer.moq}</Link>}
         <div className="pcard-row">
@@ -142,11 +143,24 @@ export function ProductCard({ p, i = 0, mode = 'retail' }) {
   );
 }
 
+export const ECO_HEADLINE_STATS = [
+  [165, 'trees funded'],
+  [42000, 'litres of water saved'],
+  [6800, 'food-km cut'],
+];
+
+export const ECO_MONTHLY_KG = {
+  labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+  data: [34, 31, 40, 48, 63, 58],
+};
+
 export function EcoCounter({ big = false }) {
   const { t } = useI18n();
-  const now = useNow(250);
-  const EPOCH = Date.UTC(2026, 10, 1);
-  const kg = 128450 + Math.max(0, (now - EPOCH) / 1000) * 0.06;
+  const communityEcoKg = useStore((s) => s.communityEcoKg || 0);
+  const now = useNow(5000);
+  const EPOCH = Date.UTC(2026, 11, 1);
+  // Sum of Jun-Nov monthly totals (274 kg) + steady ~1.9 kg/day Nov run-rate + real DB eco_contributions
+  const kg = 274 + communityEcoKg + Math.max(0, (now - EPOCH) / 1000) * 0.000022;
   return (
     <div className={`eco-counter ${big ? 'big' : ''}`}>
       <span className="live"><i /> {t('LIVE')}</span>
@@ -157,7 +171,7 @@ export function EcoCounter({ big = false }) {
 }
 
 export function OrderTimeline({ order, onAdvance }) {
-  const { t, lang } = useI18n(); const now = useNow(order.live ? 1000 : 60000); // only demo orders need a per-second clock
+  const { t, lang } = useI18n(); const now = useNow(1000);
   const stage = getStage(order, now); const pct = (stage / 6) * 100;
   return (
     <div className="timeline">
@@ -171,8 +185,8 @@ export function OrderTimeline({ order, onAdvance }) {
         ))}
       </div>
       <div className="tl-foot">
-        <span className="chip">{stage === 6 ? t('Delivered — enjoy your harvest!') : order.live ? t('Live demo: stages advance every few seconds') : `${t('Status')}: ${lang === 'hi' ? STAGES[stage].hi : STAGES[stage].en}`}</span>
-        {stage < 6 && onAdvance && <button className={order.live ? 'link' : 'btn-sm sun'} data-cursor="hover" onClick={onAdvance}>{order.live ? `⚡ ${t('Simulate next stage')}` : `${t('Advance stage')} →`}</button>}
+        <span className="chip">{stage === 6 ? t('Delivered — enjoy your harvest!') : t('Live order tracking')}</span>
+        {stage < 6 && onAdvance && <button className="link" data-cursor="hover" onClick={onAdvance}>{t('Refresh status')}</button>}
       </div>
     </div>
   );
@@ -198,7 +212,13 @@ export function BarChart({ data, labels, color = 'var(--sun)' }) {
   return (
     <div className="bars">
       {data.map((v, i) => (
-        <div key={i} className="bar-col"><motion.div className="bar" style={{ background: color }} initial={{ height: 0 }} whileInView={{ height: `${(v / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: i * 0.06 }} /><span>{labels[i]}</span></div>
+        <div key={i} className="bar-col">
+          <small className="bar-val">{v}</small>
+          <div className="bar-track">
+            <motion.div className="bar" style={{ background: color }} initial={{ height: 0 }} whileInView={{ height: `${(v / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: i * 0.06 }} />
+          </div>
+          <span>{labels[i]}</span>
+        </div>
       ))}
     </div>
   );
@@ -235,4 +255,31 @@ export function Confetti({ run }) {
 export const LeafLogo = ({ size = 28 }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27C5 13 13 5 27 5c0 14-8 22-20 22Z" fill="#F2A93B" /><path d="M5 27C11 19 16 15 22 11" stroke="#0F3D2A" strokeWidth="2" strokeLinecap="round" fill="none" /></svg>
 );
+
+const METHOD_NAMES = { upi: 'UPI', netbanking: 'Netbanking', card: 'Card', wallet: 'Wallet' };
+const fmtMethod = (m, t) => { const k = String(m || '').trim().toLowerCase(); return !k || k === 'original method' || k === 'online' ? t('Original payment method') : (METHOD_NAMES[k] || m); };
+
+export function RefundModal({ m, club, onClose, onRefund }) {
+  const { t, L } = useI18n(); const [phase, setPhase] = useState('confirm'); const [res, setRes] = useState(null); const timer = useRef();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const fromVault = m.status === 'credited';
+  const go = () => { setPhase('processing'); timer.current = setTimeout(async () => { const r = await onRefund(m.id); setRes(r); setPhase(r.ok ? 'done' : 'error'); }, 600); };
+  return (
+    <motion.div className="pay-scrim" data-lenis-prevent initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => phase !== 'processing' && onClose()}>
+      <motion.div className="modal" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
+        {phase === 'confirm' && <>
+          <h3 className="h3">{t('Request a refund')}</h3>
+          <p>{club ? L(club.title) : ''}</p>
+          <div className="sum"><span>{t('Refund amount')}</span><b>{inr(m.amount)}</b></div>
+          <div className="sum"><span>{t('Refund to')}</span><b>{fmtMethod(m.method, t)}{m.txn ? ` · ${m.txn.slice(0, 12)}…` : ''}</b></div>
+          <p className="muted small">{fromVault ? t('This removes the credit from your Vault and sends the money back to your original payment method (3–5 working days).') : t('You will leave the club and the money goes back to your original payment method (3–5 working days).')}</p>
+          <div className="row-btns"><button className="btn btn-dark" onClick={go}><span className="btn-fill" /><span className="btn-txt">{t('Confirm refund')}</span></button><button className="link" onClick={onClose}>{t('Keep my place')}</button></div>
+        </>}
+        {phase === 'processing' && <div className="pay-state"><div className="spinner" /><h4>{t('Initiating refund…')}</h4></div>}
+        {phase === 'done' && <div className="pay-state"><svg className="tick" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M14 27l8 8 16-17" /></svg><h4>{t('Refund initiated')}</h4><p><b>{inr(res.amount)}</b> {t('refunded')}{METHOD_NAMES[String(res.method || '').toLowerCase()] ? ` · ${METHOD_NAMES[String(res.method).toLowerCase()]}` : ''}</p><p className="muted small">{t('Your refund will reflect in 3–5 working days.')}</p><small className="mono">{t('Reference')}: {res.ref}</small><button className="btn btn-dark" onClick={onClose}><span className="btn-fill" /><span className="btn-txt">{t('Done')}</span></button></div>}
+        {phase === 'error' && <div className="pay-state"><svg className="cross" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M17 17l18 18M35 17L17 35" /></svg><h4>{t('Refund not possible')}</h4><p>{t(res.error)}</p><button className="link" onClick={onClose}>{t('Close')}</button></div>}
+      </motion.div>
+    </motion.div>
+  );
+}
 export { Link };

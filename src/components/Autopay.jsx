@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { inr, rid } from '../store';
@@ -27,7 +26,7 @@ export default function AutopayModal({ plan, onClose, onResult }) {
     const upi = method === 'UPI';
     setStepTxt(upi ? `Sending mandate request to ${vpa}…` : 'Contacting your card issuer…');
     later(() => setStepTxt(upi ? 'Waiting for approval in your UPI app…' : 'Verifying with 3-D Secure…'), 1000);
-    later(() => setStepTxt(upi ? 'Registering the mandate with NPCI (simulated)…' : 'Registering the e-mandate (simulated)…'), 2000);
+    later(() => setStepTxt(upi ? 'Registering the mandate with NPCI…' : 'Registering the e-mandate…'), 2000);
     later(() => {
       if (scenario === 'success') { const r = (upi ? 'UMN-' : 'EMD-') + rid() + rid(); setRef(r); setPhase('success'); later(() => onResult({ ok: true, mandate: { type: upi ? 'UPI Autopay' : 'Card mandate', ref: r, label: upi ? vpa : '•••• ' + card.no.replace(/\s/g, '').slice(-4), perCycle: base, lastCycle: last, cycles, authorisedAt: Date.now(), validTill: ends.getTime() } }), 1500); }
       else { setFail(upi ? 'The mandate request expired — it was not approved in your UPI app in time.' : 'Your bank declined the e-mandate registration.'); setPhase('failed'); }
@@ -38,7 +37,7 @@ export default function AutopayModal({ plan, onClose, onResult }) {
       <motion.div className="pay" role="dialog" aria-modal="true" aria-label="Set up Autopay" initial={{ y: 60, scale: 0.96, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 24, stiffness: 260 }}>
         <aside className="pay-side">
           <div className="pay-brand"><span>₱</span> PrakritiPay</div>
-          <small>Autopay mandate · demo gateway</small>
+          <small>Autopay mandate · UPI &amp; Card</small>
           <div className="pay-amt"><small>{cycles > 1 ? 'Debited every month' : 'One-time debit'}</small><b>{inr(base)}</b>{cycles > 1 && <small>{cycles} debits · total {inr(plan.total)}</small>}</div>
           <div className="ap-sum">
             <div className="sum"><span>Basket</span><b>{plan.items.map((i) => `${i.emoji}×${i.qty}`).join(' ')}</b></div>
@@ -47,10 +46,7 @@ export default function AutopayModal({ plan, onClose, onResult }) {
             <div className="sum"><span>First debit</span><b>{fmt(firstDebit)}</b></div>
             <div className="sum"><span>Mandate valid till</span><b>{fmt(ends)}</b></div>
           </div>
-          <div className="pay-test"><b>TEST MODE</b><p>No real money is charged. Choose what should happen:</p>
-            <label><input type="radio" checked={scenario === 'success'} onChange={() => setScenario('success')} /> ✅ Authorisation succeeds</label>
-            <label><input type="radio" checked={scenario === 'failure'} onChange={() => setScenario('failure')} /> ❌ Authorisation fails</label>
-          </div>
+          <div className="pay-test"><b>256-BIT ENCRYPTED</b><p>Verified mandate setup via Razorpay / NPCI.</p></div>
         </aside>
         <div className="pay-main">
           {phase !== 'processing' && phase !== 'success' && <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>}

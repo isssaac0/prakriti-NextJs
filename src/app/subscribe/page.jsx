@@ -1,5 +1,5 @@
-import { Gate } from '../../components/AppShell';
 import Subscribe from '../../views/Subscribe';
+import { Gate } from '../../components/AppShell';
 
 export default function SubscribePage() {
   return (

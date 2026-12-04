@@ -1,144 +1,156 @@
 'use client';
-
-import { Component, createContext, useContext, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { Component, createContext, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore } from '../store';
-import { Curtain, Footer, Nav, Preloader, CartDrawer } from './Chrome';
-import { Toast } from './ui';
+import { useI18n } from '../i18n';
+import { Nav, Footer, CartDrawer, Preloader, Curtain } from './Chrome';
+import { Toast, useBuyer } from './ui';
 import FakePay from './FakePay';
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-  ScrollTrigger.config({ ignoreMobileResize: true });
-  ScrollTrigger.defaults({ fastScrollEnd: true });
-}
+if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
-export let lenis;
+export const ReadyContext = createContext(true);
 
-const ReadyContext = createContext(false);
-export const useAppReady = () => useContext(ReadyContext);
-
-export const PageFallback = () => (
-  <div className="page wrap grid min-h-[60vh] place-items-center" role="status" aria-live="polite">
-    <div className="spinner" />
-  </div>
-);
-
-export function Gate({ children }) {
-  const user = useStore((s) => s.user);
-  const logout = useStore((s) => s.logout);
-  if (!user || user.role === 'customer') return children;
-  return (
-    <div className="page wrap blocked">
-      <span>🔒</span>
-      <h1 className="h2">This area is for customers</h1>
-      <p className="lead">You are signed in as a <b>{user.role}</b>. Buying, Food Clubs, subscriptions and rewards are only available to customer accounts — your tools live in your dashboard.</p>
-      <div className="row-btns">
-        <Link href="/dashboard" className="btn btn-dark"><span className="btn-fill" /><span className="btn-txt">Go to my dashboard →</span></Link>
-        <button className="link" onClick={logout}>Sign out &amp; switch account</button>
-      </div>
-    </div>
-  );
-}
-
-// catches render errors instead of leaving a blank page
 class ErrorBoundary extends Component {
-  state = { err: null };
-  static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err) { console.error('Page error:', err); }
+  constructor(p) {
+    super(p);
+    this.state = { err: null };
+  }
+  static getDerivedStateFromError(err) {
+    return { err };
+  }
   render() {
     if (!this.state.err) return this.props.children;
     return (
-      <div className="page wrap blocked">
-        <span>🌧️</span>
-        <h1 className="h2">Something went wrong loading this page</h1>
-        <p className="lead">This can happen on a flaky connection. Your basket and account are safe.</p>
-        <div className="row-btns">
-          <button className="btn btn-dark" onClick={() => location.reload()}><span className="btn-fill" /><span className="btn-txt">Reload page</span></button>
-          <Link href="/" className="link" onClick={() => this.setState({ err: null })}>Back to home</Link>
+      <main className="page wrap" style={{ paddingTop: '8rem', paddingBottom: '5rem', maxWidth: 640 }}>
+        <p className="eyebrow">Oops</p>
+        <h1 className="h2">Something on this page tripped.</h1>
+        <p className="muted" style={{ margin: '1rem 0 1.5rem' }}>{String(this.state.err?.message || this.state.err)}</p>
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          <Link href="/" className="btn btn-dark" onClick={() => this.setState({ err: null })}>
+            <span className="btn-fill" /><span className="btn-txt">Back to Home</span>
+          </Link>
+          <button className="btn btn-cream" onClick={() => this.setState({ err: null })}>
+            <span className="btn-fill" /><span className="btn-txt">Try again</span>
+          </button>
         </div>
-      </div>
+      </main>
     );
   }
 }
 
+/* Buying pages (shop, product, checkout, clubs, subscriptions, rewards) are customer-only */
+export function Gate({ children }) {
+  const { t } = useI18n();
+  const buyer = useBuyer();
+  const role = useStore((s) => s.user?.role);
+  if (buyer) return children;
+  return (
+    <main className="page wrap" style={{ paddingTop: '9rem', paddingBottom: '6rem', maxWidth: 620 }}>
+      <p className="eyebrow">{t(role === 'farmer' ? 'Farmer' : role === 'seller' ? 'Seller' : 'Admin')}</p>
+      <h1 className="h2">{t('Customer account required')}</h1>
+      <p className="muted" style={{ margin: '1rem 0 2rem' }}>
+        {t('You are signed in with a partner account. Storefront buying, clubs, subscriptions and rewards are for customer accounts — switch to your dashboard to manage listings and orders.')}
+      </p>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <Link href="/dashboard" className="btn btn-dark"><span className="btn-fill" /><span className="btn-txt">{t('Open my dashboard')} →</span></Link>
+        <Link href="/" className="btn btn-cream"><span className="btn-fill" /><span className="btn-txt">{t('Back to Home')}</span></Link>
+      </div>
+    </main>
+  );
+}
+
 export default function AppShell({ children }) {
-  const pathname = usePathname() || '/';
   const lang = useStore((s) => s.lang);
-  const [ready, setReady] = useState(false);
+  const pathname = usePathname() || '/';
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const st = () => useStore.getState();
-    (async () => {
-      await useStore.persist.rehydrate();
-      if (!active) return;
-      useStore.setState({ hydrated: true });
-      st().bootstrap();
-    })();
-    let n = 0;
-    const id = setInterval(() => {
-      if (!st().ready || document.hidden) return;
-      n += 1;
-      st().refreshOrders();
-      if (n % 2 === 0) st().settleClubs();
-    }, 10000);
-    return () => { active = false; clearInterval(id); };
+    const seen = typeof window !== 'undefined' && sessionStorage.getItem('prk-intro');
+    if (seen) setIntroDone(true);
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    let cancelled = false;
+    (async () => {
+      await useStore.persist.rehydrate();
+      if (cancelled) return;
+      useStore.setState({ hydrated: true });
+      useStore.getState().bootstrap();
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const s = useStore.getState();
+      s.settleClubs();
+      if (s.user) s.refreshOrders();
+    }, 20000);
+    return () => clearInterval(iv);
+  }, []);
+
+  // keep catalog & current user session fresh across tabs / browsers / role approvals
+  useEffect(() => {
+    const tick = () => {
+      const s = useStore.getState();
+      s.pollCatalog();
+      if (s.token) s.syncSession();
+    };
+    const iv = setInterval(tick, 15000);
+    const onFocus = () => tick();
+    const onVis = () => { if (document.visibilityState === 'visible') tick(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('hi', lang === 'hi');
+    document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
-    lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, syncTouch: false });
+    const lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+    window.__lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
-    const raf = (t) => lenis.raf(t * 1000);
-    gsap.ticker.add(raf);
+    const onTick = (t) => lenis.raf(t * 1000);
+    gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
-    return () => { gsap.ticker.remove(raf); lenis.destroy(); };
+    return () => {
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      delete window.__lenis;
+    };
   }, []);
 
   useEffect(() => {
-    if (lenis) lenis.options.smoothWheel = !/^\/(dashboard|checkout|auth|admin-login)/.test(pathname);
+    if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
+    else window.scrollTo(0, 0);
   }, [pathname]);
 
-  useEffect(() => {
-    lenis?.scrollTo(0, { immediate: true });
-    window.scrollTo(0, 0);
-    const id = setTimeout(() => ScrollTrigger.refresh(), 700);
-    return () => clearTimeout(id);
-  }, [pathname]);
-
-  useEffect(() => {
-    document.body.style.overflow = ready ? '' : 'hidden';
-    if (lenis) ready ? lenis.start() : lenis.stop();
-  }, [ready]);
+  const finishIntro = () => {
+    try { sessionStorage.setItem('prk-intro', '1'); } catch {}
+    setIntroDone(true);
+  };
 
   return (
-    <ReadyContext.Provider value={ready}>
-      <div className="grain" />
-      {!ready && (
-        <Preloader
-          onDone={() => {
-            try { sessionStorage.setItem('prk-pre', '1'); } catch { /* storage blocked */ }
-            setReady(true);
-          }}
-        />
-      )}
+    <ReadyContext.Provider value={introDone}>
+      {!introDone && <Preloader onDone={finishIntro} />}
+      <Curtain />
       <Nav />
       <CartDrawer />
       <Toast />
       <FakePay />
-      <Curtain />
-      <main id="main" key={pathname.startsWith('/journal/') ? 'article' : pathname}>
-        <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
-      </main>
+      <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
       <Footer />
     </ReadyContext.Provider>
   );

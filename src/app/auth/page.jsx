@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { PageFallback } from '../../components/AppShell';
 import Auth from '../../views/Auth';
+import { PageFallback } from '../PageFallback';
 
 export default function AuthPage() {
   return (

@@ -1,13 +1,15 @@
 'use client';
-
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
-import { Btn, useIsoLayout } from './ui';
+import { Btn } from './ui';
 import { CAT_STYLE } from '../data/catalog';
+
+const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 // Two-column section: left = orbiting packs, right = copy + CTA.
 // One ring of 6 large packs (radius .36, pack .20 x .25 of the square stage). Checked numerically over every

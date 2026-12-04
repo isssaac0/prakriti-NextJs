@@ -6,11 +6,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "next lint",
+    "backend": "npm --prefix backend run dev",
+    "backend:start": "npm --prefix backend start",
+    "test:backend": "npm --prefix backend test"
   },
   "dependencies": {
     "framer-motion": "^11.11.0",
     "gsap": "^3.12.5",
+    "leaflet": "^1.9.4",
     "lenis": "^1.1.13",
     "next": "^15.5.29",
     "react": "^18.3.1",
@@ -21,5 +26,8 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "tailwindcss": "^4.3.5"
-  }
+  },
+  "allowScripts": [
+    "esbuild"
+  ]
 }

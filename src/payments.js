@@ -12,12 +12,15 @@ export async function collectPayment(payment, user, desc = 'Prakriti order') {
   if (payment.demo) return collectFake(payment, desc);
   await loadScript();
   const outcome = await new Promise((resolve) => {
+    let lastFail = null;
     const rz = new window.Razorpay({
       key: payment.keyId, amount: payment.amount, currency: payment.currency, order_id: payment.razorpayOrderId, name: 'Prakriti', description: desc,
       prefill: { name: user?.name, email: user?.email }, theme: { color: '#0F3D2A' },
-      handler: (resp) => resolve({ ok: true, resp }), modal: { ondismiss: () => resolve({ ok: false, reason: 'Payment window closed' }) },
+      handler: (resp) => resolve({ ok: true, resp }),
+      modal: { ondismiss: () => resolve({ ok: false, reason: lastFail || 'Payment window closed' }) },
     });
-    rz.on('payment.failed', (r) => resolve({ ok: false, reason: r?.error?.description || 'Payment failed' }));
+    // Don't resolve on payment.failed — Razorpay keeps the modal open so the user can retry with another method (e.g. Netbanking).
+    rz.on('payment.failed', (r) => { lastFail = r?.error?.description || 'Payment failed'; });
     rz.open();
   });
   if (!outcome.ok) { await post(`/payments/${payment.razorpayOrderId}/cancel`, { reason: outcome.reason }).catch(() => {}); return { ok: false, reason: outcome.reason }; }

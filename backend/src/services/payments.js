@@ -1,7 +1,9 @@
 import { tx, q } from '../db.js';
 import { HttpError, money } from '../lib.js';
 import { config } from '../config.js';
-import { gateway, verifyCheckoutSignature, fakePaymentsEnabled } from './razorpay.js';
+import { gateway, createRefund, verifyCheckoutSignature, fakePaymentsEnabled } from './razorpay.js';
+
+export { createRefund };
 import { cancelOrder } from './orders.js';
 import * as rewards from './rewards.js';
 
@@ -30,9 +32,8 @@ export async function settlePaid(rzOrderId, rzPaymentId, method = null) {
       if (!m || m.status !== 'pending' || !['OPEN', 'FILLED'].includes(club.status)) refund = true;
       else {
         await c.query('UPDATE club_memberships SET status=\'active\', method=$2, paid_at=now() WHERE id=$1', [m.id, method]);
-        const paid = (await c.query('SELECT count(*)::int n FROM club_memberships WHERE club_id=$1 AND status IN (\'active\',\'confirmed\')', [club.id])).rows[0].n;
-        if (paid >= club.target) { await c.query('UPDATE food_clubs SET members=$2, status=\'FILLED\' WHERE id=$1', [club.id, paid]); await c.query('UPDATE club_memberships SET status=\'confirmed\' WHERE club_id=$1 AND status=\'active\'', [club.id]); }
-        else await c.query('UPDATE food_clubs SET members=$2 WHERE id=$1', [club.id, paid]);
+        const upd = (await c.query('UPDATE food_clubs SET members=members+1 WHERE id=$1 RETURNING members,target', [club.id])).rows[0];
+        if (upd.members >= upd.target) { await c.query('UPDATE food_clubs SET status=\'FILLED\' WHERE id=$1', [club.id]); await c.query('UPDATE club_memberships SET status=\'confirmed\' WHERE club_id=$1 AND status=\'active\'', [club.id]); }
       }
     } else if (p.purpose === 'SUBSCRIPTION') {
       const s = (await c.query('SELECT * FROM subscriptions WHERE id=$1 FOR UPDATE', [p.ref_id])).rows[0];
@@ -61,7 +62,9 @@ export async function verifyAndSettle(userId, { razorpay_order_id, razorpay_paym
   const p = (await q('SELECT * FROM payments WHERE rz_order_id=$1 AND user_id=$2', [razorpay_order_id, userId])).rows[0];
   if (!p) throw new HttpError(404, 'Payment not found', 'NOT_FOUND');
   if (!verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature)) throw new HttpError(400, 'Payment signature could not be verified', 'BAD_SIGNATURE');
-  const r = await settlePaid(razorpay_order_id, razorpay_payment_id);
+  let method = null;
+  if (!fakePaymentsEnabled()) { try { const rp = await gateway().payments?.fetch?.(razorpay_payment_id); method = rp?.method || null; } catch { /* optional */ } }
+  const r = await settlePaid(razorpay_order_id, razorpay_payment_id, method);
   const fresh = (await q('SELECT id,purpose,ref_id,status,amount FROM payments WHERE id=$1', [p.id])).rows[0];
   return { status: fresh.status, purpose: fresh.purpose, refId: fresh.ref_id, duplicate: !!r.already };
 }
@@ -74,7 +77,7 @@ export async function refundPayment(paymentId, amount = null, reason = 'Refund',
     const done = (await c.query('SELECT COALESCE(sum(amount),0) s FROM refunds WHERE payment_id=$1', [paymentId])).rows[0].s;
     const left = money(p.amount - done); const amt = money(amount ?? left);
     if (amt <= 0 || amt > left) throw new HttpError(400, 'Invalid refund amount', 'BAD_AMOUNT');
-    const rf = await gateway().payments.refund(p.rz_payment_id, { amount: paise(amt), notes: { reason } });
+    const rf = await createRefund(p.rz_payment_id, paise(amt), { reason });
     await c.query('INSERT INTO refunds(payment_id,amount,rz_refund_id,reason,requested_by) VALUES ($1,$2,$3,$4,$5)', [paymentId, amt, rf.id, reason, requestedBy]);
     await c.query('UPDATE payments SET status=$2 WHERE id=$1', [paymentId, amt >= left ? 'REFUNDED' : 'PARTIALLY_REFUNDED']);
     return { refundId: rf.id, amount: amt, paymentId };

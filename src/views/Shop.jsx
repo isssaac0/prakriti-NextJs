@@ -1,6 +1,5 @@
 'use client';
-
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ProductCard, Words, useReveals } from '../components/ui';
 import { useStore } from '../store';
@@ -11,12 +10,14 @@ export default function Shop() {
   const { t, lang, L } = useI18n(); const products = useStore((s) => s.products); const offers = useStore((s) => s.offers); const root = useRef();
   const sp = useSearchParams(); const router = useRouter(); const pathname = usePathname();
   const cat = sp.get('cat') || 'all';
+  const setSp = (next) => {
+    const q = new URLSearchParams(next).toString();
+    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+  };
   const [buy, setBuy] = useState('retail'); const [q, setQ] = useState(sp.get('q') || ''); const [sort, setSort] = useState('feat'); const [seller, setSeller] = useState('all');
-  useEffect(() => { const nextQ = sp.get('q'); if (nextQ !== null) setQ(nextQ); }, [sp]);
-  const setCat = (nextCat) => router.replace(nextCat ? `${pathname}?cat=${encodeURIComponent(nextCat)}` : pathname, { scroll: false });
   useReveals(root, [lang]);
   const list = useMemo(() => {
-    let r = products.filter((p) => (cat === 'all' || p.cat === cat) && (buy === 'retail' || offers[p.id]?.active) && (seller === 'all' || p.seller === seller) && (p.en + p.hi + p.origin).toLowerCase().includes(q.toLowerCase()));
+    let r = products.filter((p) => (cat === 'all' || p.cat === cat) && (buy === 'retail' ? (!p.seller?.startsWith('f') || offers[p.id]?.active) : offers[p.id]?.active) && (seller === 'all' || p.seller === seller) && (p.en + p.hi + p.origin).toLowerCase().includes(q.toLowerCase()));
     if (sort === 'low') r = [...r].sort((a, b) => a.price - b.price); if (sort === 'high') r = [...r].sort((a, b) => b.price - a.price); if (sort === 'rate') r = [...r].sort((a, b) => b.rating - a.rating);
     return r;
   }, [products, cat, q, sort, seller, buy, offers]);
@@ -29,8 +30,8 @@ export default function Shop() {
       </div>
       <div className="filters" data-reveal>
         <div className="pills">
-          <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat(null)} data-cursor="hover">{t('All')}</button>
-          {CATS.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)} data-cursor="hover">{c.emoji} {L(c)}</button>)}
+          <button className={cat === 'all' ? 'on' : ''} onClick={() => setSp({})} data-cursor="hover">{t('All')}</button>
+          {CATS.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setSp({ cat: c.id })} data-cursor="hover">{c.emoji} {L(c)}</button>)}
         </div>
         <div className="fsel">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search products, places…')} />
