@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { STATES } from '../data/catalog';
 import { useI18n } from '../i18n';
@@ -22,7 +23,7 @@ const STATE_ALIASES = {
 const STATE_MAP = new Map([...STATES.map((s) => [s.toLowerCase(), s]), ...Object.entries(STATE_ALIASES)]);
 export const normalizeIndiaState = (raw) => STATE_MAP.get(String(raw || '').trim().toLowerCase()) || null;
 
-const createPinIcon = (L) => L.divIcon({
+const PIN_ICON = L.divIcon({
   className: 'prk-map-pin',
   html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0F3D2A;border:3px solid #F2A93B;box-shadow:0 4px 12px rgba(0,0,0,.35);"></div>',
   iconSize: [28, 28],
@@ -66,16 +67,14 @@ export default function LocationPicker({ onSelect, initialOpen = false, label })
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
-  const leafletRef = useRef(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
   const placePin = (lat, lon, zoom = 13) => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L) return;
+    if (!map) return;
     if (!markerRef.current) {
-      markerRef.current = L.marker([lat, lon], { icon: createPinIcon(L), draggable: true }).addTo(map);
+      markerRef.current = L.marker([lat, lon], { icon: PIN_ICON, draggable: true }).addTo(map);
       markerRef.current.on('dragend', () => {
         const pos = markerRef.current.getLatLng();
         reverseLookup(pos.lat, pos.lng);
@@ -164,33 +163,25 @@ export default function LocationPicker({ onSelect, initialOpen = false, label })
 
   useEffect(() => {
     if (!open || !mapEl.current || mapRef.current) return undefined;
-    let cancelled = false;
-    let map = null;
-    (async () => {
-      const L = (await import('leaflet')).default;
-      if (cancelled || !mapEl.current || mapRef.current) return;
-      leafletRef.current = L;
-      map = L.map(mapEl.current, {
-        center: INDIA_CENTER,
-        zoom: 5,
-        minZoom: 4,
-        maxBounds: INDIA_BOUNDS,
-        maxBoundsViscosity: 0.9,
-      });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
-        maxZoom: 19,
-      }).addTo(map);
-      map.on('click', (e) => {
-        placePin(e.latlng.lat, e.latlng.lng, 13);
-        reverseLookup(e.latlng.lat, e.latlng.lng);
-      });
-      mapRef.current = map;
-      setTimeout(() => map?.invalidateSize(), 120);
-    })();
+    const map = L.map(mapEl.current, {
+      center: INDIA_CENTER,
+      zoom: 5,
+      minZoom: 4,
+      maxBounds: INDIA_BOUNDS,
+      maxBoundsViscosity: 0.9,
+    });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(map);
+    map.on('click', (e) => {
+      placePin(e.latlng.lat, e.latlng.lng, 13);
+      reverseLookup(e.latlng.lat, e.latlng.lng);
+    });
+    mapRef.current = map;
+    setTimeout(() => map.invalidateSize(), 120);
     return () => {
-      cancelled = true;
-      if (map) map.remove();
+      map.remove();
       mapRef.current = null;
       markerRef.current = null;
     };

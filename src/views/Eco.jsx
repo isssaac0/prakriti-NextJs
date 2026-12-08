@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import EcoGlobe from '../components/EcoGlobe';
 import { EcoCounter, ECO_HEADLINE_STATS, ECO_MONTHLY_KG, Words, useReveals, BarChart, Btn, useBuyer } from '../components/ui';
@@ -15,12 +15,10 @@ const PACK = [
   { e: '🎋', en: 'Sugarcane bagasse boxes', hi: 'गन्ने की खोई के डिब्बे', d: { en: 'Made from the fibre left after pressing cane in Punjab and UP.', hi: 'पंजाब और यूपी में गन्ना पेरने के बाद बचे रेशे से बने।' } },
 ];
 
-const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
 export default function Eco() {
   const { t, lang } = useI18n(); const buyer = useBuyer(); const root = useRef(); const [orders, setOrders] = useState(8);
   useReveals(root, [lang]);
-  useIsoLayout(() => {
+  useLayoutEffect(() => {
     const ctx = gsap.context(() => {
       gsap.utils.toArray('[data-count]').forEach((el) => { const to = parseFloat(el.dataset.count); const o = { v: 0 }; gsap.to(o, { v: to, duration: 2.2, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true }, onUpdate: () => (el.textContent = Math.round(o.v).toLocaleString('en-IN')) }); });
     }, root); return () => ctx.revert();

@@ -1,4 +1,3 @@
-'use client';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STAGE_MS } from './data/catalog';
@@ -47,7 +46,7 @@ export const useStore = create(
         syncTimer = setTimeout(() => { const s = get(); if (!s.user || s.user.role !== 'customer') return; put('/cart', { lines: s.cart.map((l) => ({ key: l.key, pid: l.pid, qty: l.qty, mode: l.mode || 'retail', fid: l.fid, clubId: l.clubId })), couponCode: s.couponCode }).catch(() => {}); }, 600);
       };
       return {
-        lang: 'en', token: null, user: null, ready: false, hydrated: false, config: { demo: false, razorpay: false },
+        lang: 'en', token: null, user: null, ready: false, config: { demo: false, razorpay: false },
         cart: [], couponCode: null, coupons: [], offers: {}, myCoupons: [], orders: [], subs: [], clubs: [], memberships: [], vault: {},
         reviews: [], points: 0, spins: 0, quizDone: false, claimed: [], products: [], sellers: [], farmers: [], users: [], harvests: [], requests: [], settlements: [], ecoSaved: 0, communityEcoKg: 0,
         toast: null, cartOpen: false,
@@ -73,14 +72,34 @@ export const useStore = create(
             next.orders = await GET('/orders');
             if (role === 'customer') {
               const [rw, cl, subs, cp, eco] = await Promise.all([GET('/rewards/me'), GET('/clubs/me/memberships'), GET('/subscriptions'), GET('/coupons'), GET('/eco/me')]);
-              Object.assign(next, { points: rw.points, spins: rw.spins, quizDone: rw.quizDone, claimed: rw.claimed, myCoupons: rw.myCoupons, memberships: cl.memberships, vault: { [u.id]: cl.vault }, subs, coupons: cp.coupons, ecoSaved: eco.plasticSavedKg });
+              const nextCoupons = cp.coupons || [];
+              const curCode = get().couponCode;
+              const stillValid = !curCode || nextCoupons.some((c) => c.code === curCode);
+              Object.assign(next, { points: rw.points, spins: rw.spins, quizDone: rw.quizDone, claimed: rw.claimed, myCoupons: rw.myCoupons, memberships: cl.memberships, vault: { [u.id]: cl.vault }, subs, coupons: nextCoupons, ecoSaved: eco.plasticSavedKg, ...(stillValid ? {} : { couponCode: null }) });
             }
             if (role === 'farmer') { const [h, r, o, st] = await Promise.all([GET('/farmers/me/harvests'), GET('/farmers/me/requests'), GET('/farmers/me/offers'), GET('/farmers/me/settlements')]); Object.assign(next, { harvests: h, requests: r, settlements: st }); next.offers = { ...get().offers, ...o }; }
             if (role === 'admin') { const [us, cp] = await Promise.all([GET('/admin/users'), GET('/admin/coupons')]); Object.assign(next, { users: us, coupons: cp }); }
             set(next);
           } catch (e) { if (e.status === 401) get().logout(); }
         },
-        refreshCatalog: async () => { const d = await guard(() => GET('/bootstrap'), true); if (d.ok !== false) set({ products: d.products, offers: { ...d.offers, ...(get().user?.role === 'farmer' ? get().offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || get().sellers, farmers: d.farmers || get().farmers, communityEcoKg: d.ecoKg ?? get().communityEcoKg }); },
+        refreshCatalog: async () => {
+          const d = await guard(() => GET('/bootstrap'), true);
+          if (d.ok === false) return;
+          const u = get().user;
+          const patch = { products: d.products, offers: { ...d.offers, ...(u?.role === 'farmer' ? get().offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || get().sellers, farmers: d.farmers || get().farmers, communityEcoKg: d.ecoKg ?? get().communityEcoKg };
+          if (!u) patch.coupons = d.coupons;
+          set(patch);
+        },
+        refreshCoupons: async () => {
+          const u = get().user;
+          if (!u || u.role !== 'customer') return;
+          const cp = await guard(() => GET('/coupons'), true);
+          if (cp.coupons) {
+            const cur = get().couponCode;
+            const valid = !cur || cp.coupons.some((c) => c.code === cur);
+            set({ coupons: cp.coupons, myCoupons: cp.mine || [], ...(valid ? {} : { couponCode: null }) });
+          }
+        },
         // light status re-check so a seller/farmer sees admin approval without reloading the page
         syncSession: async () => {
           const u = get().user; if (!u || !get().token) return;
@@ -96,7 +115,7 @@ export const useStore = create(
         pollCatalog: async () => {
           const d = await guard(() => GET('/bootstrap'), true); if (d.ok === false) return;
           const s = get();
-          const next = { products: d.products, offers: { ...d.offers, ...(s.user?.role === 'farmer' ? s.offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || s.sellers, farmers: d.farmers || s.farmers, communityEcoKg: d.ecoKg ?? s.communityEcoKg };
+          const next = { products: d.products, offers: { ...d.offers, ...(s.user?.role === 'farmer' ? s.offers : {}) }, clubs: d.clubs, reviews: d.reviews, sellers: d.sellers || s.sellers, farmers: d.farmers || s.farmers, communityEcoKg: d.ecoKg ?? s.communityEcoKg, ...(s.user ? {} : { coupons: d.coupons }) };
           const sig = (o) => JSON.stringify([o.products, o.offers, o.clubs, o.reviews, o.sellers, o.farmers]);
           if (sig(next) !== sig(s)) set(next);
         },
@@ -111,10 +130,11 @@ export const useStore = create(
             const sc = await guard(() => GET('/cart'), true);
             if (sc.lines) { const s = get(); const cart = sc.lines.map((l) => { const p = s.products.find((x) => x.id === l.pid); const o = s.offers[l.pid]; const club = s.clubs.find((c) => c.id === l.clubId); if (!p) return null; return { key: l.key, pid: l.pid, qty: l.qty, mode: l.mode, fid: l.fid, clubId: l.clubId, moq: l.mode === 'farmer' ? o?.moq : undefined, price: l.mode === 'farmer' ? o?.price ?? p.price : club ? club.price : p.price }; }).filter(Boolean); set({ cart, couponCode: sc.couponCode }); }
           }
-          await get().refreshUser(); await get().refreshCatalog();
+          await Promise.all([get().refreshUser(), get().refreshCatalog()]);
           return { ok: true, user };
         },
         login: async ({ email, password, role }) => guard(async () => get()._session(await post('/auth/login', { email, password, role: role?.toUpperCase() }))),
+        sendOtp: async ({ name, email, role }) => guard(() => post('/auth/send-otp', { name, email, role: role?.toUpperCase() })),
         // registering never signs the person in — they sign in afterwards
         register: async (payload) => guard(async () => {
           const d = await post('/auth/register', { ...payload, role: payload.role?.toUpperCase() });
@@ -160,15 +180,20 @@ export const useStore = create(
           if (l.mode !== 'farmer') { const p = s.products.find((x) => x.id === l.pid); const cap = Math.max(1, (p?.stock ?? q) - shelfQty(s.cart, l.pid, key)); q = Math.min(q, cap); }
           set({ cart: s.cart.map((x) => (x.key === key ? { ...x, qty: q } : x)) }); syncCart();
         },
-        removeLine: (key) => { set({ cart: get().cart.filter((l) => l.key !== key) }); syncCart(); },
+        removeLine: (key) => { const cart = get().cart.filter((l) => l.key !== key); set({ cart, ...(cart.length ? {} : { couponCode: null }) }); syncCart(); },
         clearCart: () => { set({ cart: [], couponCode: null }); syncCart(); },
-        // coupon rules are decided by the server; the browser only displays the result
+        // coupon rules are decided by the server; only 1 coupon is allowed per checkout
         applyCoupon: async (raw) => {
-          const code = raw.trim().toUpperCase(); const s = get();
+          const code = String(raw || '').trim().toUpperCase(); const s = get();
+          if (!code) return { ok: false, msg: 'Enter a coupon code' };
           if (!s.user) return { ok: false, msg: 'Sign in to apply a coupon' };
+          if (s.couponCode) {
+            if (s.couponCode === code) return { ok: false, msg: `${code} is already applied` };
+            return { ok: false, msg: `Only 1 coupon can be applied per checkout — remove ${s.couponCode} first` };
+          }
           try {
-            await post('/coupons/validate', { code, lines: s.cart.map((l) => ({ pid: l.pid, qty: l.qty, mode: l.mode || 'retail' })) });
-            if (!s.coupons.some((c) => c.code === code)) { const cp = await GET('/coupons'); set({ coupons: cp.coupons, myCoupons: cp.mine }); }
+            const res = await post('/coupons/validate', { code, lines: s.cart.map((l) => ({ pid: l.pid, qty: l.qty, mode: l.mode || 'retail', clubId: l.clubId })) });
+            if (res?.coupon && !s.coupons.some((c) => c.code === code)) set({ coupons: [...s.coupons, res.coupon] });
             set({ couponCode: code }); syncCart(); return { ok: true, msg: `${code} applied` };
           } catch (e) { return { ok: false, msg: errMsg(e) }; }
         },
@@ -247,8 +272,18 @@ export const useStore = create(
         refreshRewards: async () => get().refreshUser(),
 
         // ---------- seller / farmer / admin ----------
-        createCoupon: async (c) => { const r = await guard(() => post('/admin/coupons', { code: c.code, type: c.type, value: c.value, min: c.min, max: c.max, label: c.label })); await get().refreshUser(); return r; },
+        createCoupon: async (c) => {
+          const payload = { code: c.code, type: c.type, value: c.value, min: c.min, max: c.max, perUserLimit: c.perUserLimit ?? 1, label: c.label };
+          if (c.usageLimit) payload.usageLimit = c.usageLimit;
+          if (c.expiresAt) payload.expiresAt = c.expiresAt;
+          if (c.ownerEmail) payload.ownerEmail = c.ownerEmail;
+          const r = await guard(() => post('/admin/coupons', payload));
+          if (r.ok !== false) await get().refreshUser();
+          return r;
+        },
         toggleCoupon: async (code) => { await guard(() => patch(`/admin/coupons/${code}/toggle`)); await get().refreshUser(); },
+        allotCoupon: async (code, email) => { const r = await guard(() => post(`/admin/coupons/${code}/allot`, { email })); if (r.ok !== false) await get().refreshUser(); return r; },
+        deleteCoupon: async (code) => { const r = await guard(() => del(`/admin/coupons/${code}`)); if (r.ok !== false) await get().refreshUser(); return r; },
         setOffer: async (pid, p) => {
           const prev = get().offers[pid];
           set({ offers: { ...get().offers, [pid]: { fid: get().user?.farmerId, active: true, days: '3–5', stock: 100, ...prev, ...p } } });
@@ -283,7 +318,6 @@ export const useStore = create(
     },
     {
       name: 'prakriti-store', version: 6,
-      skipHydration: true,
       // v6: business data now lives on the server; only session, language and basket persist locally
       migrate: () => ({}),
       partialize: (s) => ({ lang: s.lang, token: s.token, user: s.user, cart: s.cart, couponCode: s.couponCode }),
@@ -294,10 +328,8 @@ export const useStore = create(
 setAuthExpiredHandler(() => { const s = useStore.getState(); if (s.user) { s.logout(); s.notify('Your session expired — please sign in again', 'err'); } });
 
 import { useEffect, useState } from 'react';
-// Deterministic initial timestamp keeps SSR and first client render identical; useEffect updates to real time.
-const STATIC_NOW = Date.UTC(2026, 10, 1);
 export function useNow(ms = 1000) {
-  const [n, setN] = useState(STATIC_NOW);
-  useEffect(() => { setN(Date.now()); const i = setInterval(() => setN(Date.now()), ms); return () => clearInterval(i); }, [ms]);
+  const [n, setN] = useState(Date.now());
+  useEffect(() => { const i = setInterval(() => setN(Date.now()), ms); return () => clearInterval(i); }, [ms]);
   return n;
 }

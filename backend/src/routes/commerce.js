@@ -31,23 +31,57 @@ cart.put('/', ah(async (req, res) => { // persistence only; prices are never sto
 
 export const coupons = Router(); coupons.use(auth());
 coupons.get('/', ah(async (req, res) => {
-  const pub = (await q('SELECT * FROM coupons WHERE owner_user_id IS NULL AND active AND (expires_at IS NULL OR expires_at>now())')).rows;
-  const mine = (await q('SELECT * FROM coupons WHERE owner_user_id=$1 AND active AND uses=0', [req.user.id])).rows;
+  const pub = (await q(
+    `SELECT c.* FROM coupons c
+     WHERE c.owner_user_id IS NULL
+       AND c.active = TRUE
+       AND (c.expires_at IS NULL OR c.expires_at > now())
+       AND (c.usage_limit IS NULL OR c.uses < c.usage_limit)
+       AND (
+         c.per_user_limit = 0
+         OR c.per_user_limit IS NULL
+         OR (
+           SELECT count(*)::int FROM coupon_redemptions r
+           JOIN orders o ON o.id = r.order_id
+           WHERE r.code = c.code AND r.user_id = $1 AND o.status <> 'CANCELLED'
+         ) < c.per_user_limit
+       )
+     ORDER BY c.created_at`,
+    [req.user.id],
+  )).rows;
+  const mine = (await q(
+    `SELECT * FROM coupons
+     WHERE owner_user_id=$1 AND active AND uses=0
+       AND (expires_at IS NULL OR expires_at>now())
+       AND (usage_limit IS NULL OR uses<usage_limit)
+     ORDER BY created_at DESC`,
+    [req.user.id],
+  )).rows;
   ok(res, { coupons: [...pub, ...mine].map(couponShape), mine: mine.map((c) => c.code) });
 }));
-const subtotalOf = async (lines) => { // authoritative subtotal from DB prices
+const subtotalOf = async (lines, userId) => { // authoritative subtotal from DB prices (matches createOrder)
   const ids = lines.map((l) => l.pid); const p = new Map((await q('SELECT id,price FROM products WHERE id = ANY($1) AND active', [ids])).rows.map((x) => [x.id, x.price]));
   const o = new Map((await q('SELECT product_id,price FROM farmer_offers WHERE product_id = ANY($1) AND active', [ids])).rows.map((x) => [x.product_id, x.price]));
-  let s = 0; for (const l of lines) { const pr = l.mode === 'farmer' ? o.get(l.pid) : p.get(l.pid); if (pr == null) throw new HttpError(409, 'An item in your basket is no longer available', 'ITEM_GONE'); s += pr * l.qty; } return s;
+  let s = 0;
+  for (const l of lines) {
+    let pr = l.mode === 'farmer' ? o.get(l.pid) : p.get(l.pid);
+    if (l.mode !== 'farmer' && l.clubId) {
+      const cl = (await q("SELECT f.price,f.product_id,m.status ms FROM food_clubs f JOIN club_memberships m ON m.club_id=f.id AND m.user_id=$2 WHERE f.id=$1", [l.clubId, userId])).rows[0];
+      if (cl && cl.product_id === l.pid && cl.ms === 'confirmed') pr = cl.price;
+    }
+    if (pr == null) throw new HttpError(409, 'An item in your basket is no longer available', 'ITEM_GONE');
+    s += pr * l.qty;
+  }
+  return s;
 };
 coupons.post('/validate', ah(async (req, res) => {
   const b = parse(z.object({ code: z.string().min(1).max(30), lines: Lines }), req.body);
-  const sub = await subtotalOf(b.lines); const cp = await checkCoupon({ query: q }, b.code, req.user.id, sub);
+  const sub = await subtotalOf(b.lines, req.user.id); const cp = await checkCoupon({ query: q }, b.code, req.user.id, sub);
   ok(res, { coupon: couponShape(cp), ...totals(sub, cp) });
 }));
 cart.post('/quote', ah(async (req, res) => { // reachable as POST /api/cart/quote
   const b = parse(z.object({ lines: Lines, couponCode: z.string().max(30).optional() }), req.body);
-  const sub = await subtotalOf(b.lines); const cp = b.couponCode ? await checkCoupon({ query: q }, b.couponCode, req.user.id, sub) : null; ok(res, totals(sub, cp));
+  const sub = await subtotalOf(b.lines, req.user.id); const cp = b.couponCode ? await checkCoupon({ query: q }, b.couponCode, req.user.id, sub) : null; ok(res, totals(sub, cp));
 }));
 
 export const ordersR = Router(); ordersR.use(auth());

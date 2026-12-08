@@ -1,4 +1,3 @@
-'use client';
 import { useStore } from './store';
 import { HI } from './data/hi';
 

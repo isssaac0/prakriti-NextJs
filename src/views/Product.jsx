@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { Link, useNavigate, useParams } from '../router';
 import { motion } from 'framer-motion';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
@@ -9,14 +8,13 @@ import { CAT_STYLE, FARMERS, SELLERS } from '../data/catalog';
 import { Btn, ProductCard, RatingBadge, Words, useReveals } from '../components/ui';
 
 export default function Product() {
-  const params = useParams(); const id = String(params?.id || ''); const { t, lang, L } = useI18n(); const router = useRouter(); const root = useRef();
-  const { products, offers, sellers, farmers, ready, addToCart, notify, setCartOpen } = useStore();
+  const { id } = useParams(); const { t, lang, L } = useI18n(); const nav = useNavigate(); const root = useRef();
+  const { products, offers, sellers, farmers, addToCart, notify, setCartOpen } = useStore();
   const p = products.find((x) => x.id === id); const offer = offers[id]; const hasDirect = !!offer?.active;
   const farmOnly = !!p?.seller?.startsWith('f') && hasDirect;
   const [mode, setMode] = useState(farmOnly ? 'farmer' : 'retail'); const [qRetail, setQRetail] = useState(1); const [qFarm, setQFarm] = useState(offer?.moq || 1);
   useEffect(() => { setMode(farmOnly ? 'farmer' : 'retail'); setQRetail(1); setQFarm(offer?.moq || 1); }, [id, farmOnly]); // eslint-disable-line
   useReveals(root, [lang, id]);
-  if (!p && !ready) return <div className="page wrap" style={{ minHeight: '50vh', display: 'grid', placeItems: 'center' }}><div className="spinner" /></div>;
   if (!p) return <div className="page wrap"><p>Product not found.</p></div>;
   const seller = sellers.find((s) => s.id === p.seller) || SELLERS.find((s) => s.id === p.seller);
   const farmer = hasDirect ? (farmers.find((f) => f.id === offer.fid) || FARMERS.find((f) => f.id === offer.fid)) : null;
@@ -26,13 +24,13 @@ export default function Product() {
   const add = (go) => {
     const r = mode === 'farmer' ? addToCart(p.id, qFarm, { mode: 'farmer', fid: offer.fid, price: offer.price, moq: offer.moq }) : addToCart(p.id, qRetail);
     if (!r.ok) return notify(t(r.msg), 'err');
-    notify(r.clamped ? t(r.msg) : `${name} ${t('added to cart')}`, r.clamped ? 'err' : 'ok'); go ? router.push('/checkout') : setCartOpen(true);
+    notify(r.clamped ? t(r.msg) : `${name} ${t('added to cart')}`, r.clamped ? 'err' : 'ok'); go ? nav('/checkout') : setCartOpen(true);
   };
   const Step = ({ v, set, min, max = Infinity }) => <div className="qty big"><button disabled={v <= min} onClick={() => set(v - 1)}>−</button><span>{v}</span><button disabled={v >= max} onClick={() => set(v + 1)}>+</button></div>;
   const related = products.filter((x) => x.cat === p.cat && x.id !== p.id).slice(0, 4);
   return (
     <div ref={root} className="page wrap">
-      <p className="crumbs"><Link href="/shop">{t('Shop')}</Link> / {name}</p>
+      <p className="crumbs"><Link to="/shop">{t('Shop')}</Link> / {name}</p>
       <div className="pdp">
         <motion.div className="pdp-art" style={{ background: `radial-gradient(circle at 30% 20%, ${c1}, ${c2})` }} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <span className="pdp-emoji">{p.emoji}</span>{p.badge && <span className="badge">{t(p.badge)}</span>}

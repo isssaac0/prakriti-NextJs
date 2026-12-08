@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from '../router';
 import { ProductCard, Words, useReveals } from '../components/ui';
 import { useStore } from '../store';
 import { useI18n } from '../i18n';
@@ -8,12 +8,7 @@ import { CATS, SELLERS } from '../data/catalog';
 
 export default function Shop() {
   const { t, lang, L } = useI18n(); const products = useStore((s) => s.products); const offers = useStore((s) => s.offers); const root = useRef();
-  const sp = useSearchParams(); const router = useRouter(); const pathname = usePathname();
-  const cat = sp.get('cat') || 'all';
-  const setSp = (next) => {
-    const q = new URLSearchParams(next).toString();
-    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-  };
+  const [sp, setSp] = useSearchParams(); const cat = sp.get('cat') || 'all';
   const [buy, setBuy] = useState('retail'); const [q, setQ] = useState(sp.get('q') || ''); const [sort, setSort] = useState('feat'); const [seller, setSeller] = useState('all');
   useReveals(root, [lang]);
   const list = useMemo(() => {

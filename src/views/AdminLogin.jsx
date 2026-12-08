@@ -1,25 +1,22 @@
 'use client';
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Navigate, useNavigate } from '../router';
 import { useStore } from "../store";
 
 // Staff-only sign-in. Not linked from the public site; admin accounts can never be self-registered.
 export default function AdminLogin() {
-  const router = useRouter();
-  const { login, user, logout, hydrated } = useStore();
+  const nav = useNavigate();
+  const { login, user, logout } = useStore();
   const [f, setF] = useState({ email: "", pass: "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (hydrated && user?.role === "admin") router.replace("/dashboard");
-  }, [hydrated, user, router]);
-  if (hydrated && user?.role === "admin") return null;
+  if (user?.role === "admin") return <Navigate to="/dashboard" replace />;
   const go = async (p) => {
     setBusy(true);
     setErr("");
     const r = await p;
     setBusy(false);
-    if (r.ok) router.push("/dashboard");
+    if (r.ok) nav("/dashboard");
     else setErr(r.error || "Incorrect email or password");
   };
   const submit = (e) => {
@@ -29,7 +26,7 @@ export default function AdminLogin() {
     go(login({ email: f.email, password: f.pass, role: "ADMIN" }));
   };
   return (
-    <div className="page wrap auth" style={{ justifyContent: "center" }}>
+    <div className="page wrap auth-single">
       <form className="auth-card" onSubmit={submit} noValidate>
         <p className="eyebrow">Staff only</p>
         <h1 className="h2">🛡️ Admin sign in</h1>

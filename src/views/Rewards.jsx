@@ -1,7 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from '../router';
 import gsap from 'gsap';
 import { useStore } from '../store';
 import { useI18n } from '../i18n';
@@ -12,10 +11,10 @@ const SEG = 360 / WHEEL.length; const R = 150;
 const pt = (a, r) => [R + r * Math.sin((a * Math.PI) / 180), R - r * Math.cos((a * Math.PI) / 180)];
 
 function Wheel() {
-  const { t } = useI18n(); const router = useRouter(); const ref = useRef(); const { user, spins, spinWheel, refreshRewards, notify } = useStore((s) => ({ user: s.user, spins: s.spins, spinWheel: s.spinWheel, refreshRewards: s.refreshRewards, notify: s.notify }));
+  const { t } = useI18n(); const nav = useNavigate(); const ref = useRef(); const { user, spins, spinWheel, refreshRewards, notify } = useStore((s) => ({ user: s.user, spins: s.spins, spinWheel: s.spinWheel, refreshRewards: s.refreshRewards, notify: s.notify }));
   const [busy, setBusy] = useState(false); const [res, setRes] = useState(null); const [boom, setBoom] = useState(0);
   const spin = async () => {
-    if (!user) return router.push('/auth?next=/rewards'); if (spins < 1 || busy) return;
+    if (!user) return nav('/auth?next=/rewards'); if (spins < 1 || busy) return;
     setBusy(true); setRes(null);
     const r = await spinWheel(); // the SERVER decides the prize and spends the spin; the wheel just animates to it
     if (r.ok === false) { setBusy(false); notify(r.error, 'err'); return refreshRewards(); }
@@ -50,7 +49,7 @@ function Wheel() {
 }
 
 function Quiz() {
-  const { t, lang, L } = useI18n(); const { submitQuiz, notify, user } = useStore((s) => ({ submitQuiz: s.submitQuiz, notify: s.notify, user: s.user })); const router = useRouter(); const [answers, setAnswers] = useState([]);
+  const { t, lang, L } = useI18n(); const { submitQuiz, notify, user } = useStore((s) => ({ submitQuiz: s.submitQuiz, notify: s.notify, user: s.user })); const nav = useNavigate(); const [answers, setAnswers] = useState([]);
   const [i, setI] = useState(0); const [sel, setSel] = useState(null); const [score, setScore] = useState(0); const [end, setEnd] = useState(false); const [started, setStarted] = useState(false);
   const q = QUIZ[i]; const opts = Array.isArray(q.o) ? q.o : q.o[lang];
   const pick = (k) => { if (sel !== null) return; setSel(k); setAnswers((a) => { const n = [...a]; n[i] = k; return n; }); if (k === q.a) setScore((s) => s + 1); };
@@ -61,8 +60,8 @@ function Quiz() {
     if (r.rewarded && r.code) notify(t('Quiz coupon added!'));
   };
   const restart = () => { setI(0); setSel(null); setScore(0); setAnswers([]); setEnd(false); };
-  if (!started) return <div className="quiz-card center"><span className="big-emoji">🧠</span><h3 className="h3">{t('Eco Quiz')}</h3><p className="muted">{t('5 questions · 10 points per correct answer · score 4+ to win a coupon')}</p><button className="btn btn-dark" onClick={() => (user ? setStarted(true) : router.push('/auth?next=/rewards'))} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Start quiz')}</span></button></div>;
-  if (end) return <div className="quiz-card center"><span className="big-emoji">{score >= 4 ? '🏆' : '🌱'}</span><h3 className="h3">{score}/{QUIZ.length}</h3><p className="muted">{score >= 4 ? t('Brilliant! A coupon has been added to your account.') : t('Good effort — read our Journal and try again!')}</p><div className="row-btns"><button className="btn btn-dark" onClick={restart}><span className="btn-fill" /><span className="btn-txt">{t('Play again')}</span></button><Link className="link" href="/journal">{t('Read the Journal')} →</Link></div></div>;
+  if (!started) return <div className="quiz-card center"><span className="big-emoji">🧠</span><h3 className="h3">{t('Eco Quiz')}</h3><p className="muted">{t('5 questions · 10 points per correct answer · score 4+ to win a coupon')}</p><button className="btn btn-dark" onClick={() => (user ? setStarted(true) : nav('/auth?next=/rewards'))} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Start quiz')}</span></button></div>;
+  if (end) return <div className="quiz-card center"><span className="big-emoji">{score >= 4 ? '🏆' : '🌱'}</span><h3 className="h3">{score}/{QUIZ.length}</h3><p className="muted">{score >= 4 ? t('Brilliant! A coupon has been added to your account.') : t('Good effort — read our Journal and try again!')}</p><div className="row-btns"><button className="btn btn-dark" onClick={restart}><span className="btn-fill" /><span className="btn-txt">{t('Play again')}</span></button><Link className="link" to="/journal">{t('Read the Journal')} →</Link></div></div>;
   return (
     <div className="quiz-card"><div className="q-top"><span className="mono">{t('Question')} {i + 1}/{QUIZ.length}</span><div className="prog"><i style={{ width: ((i + 1) / QUIZ.length) * 100 + '%' }} /></div></div>
       <h3 className="h3">{L(q.q)}</h3>

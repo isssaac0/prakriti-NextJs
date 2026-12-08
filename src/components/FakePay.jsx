@@ -45,7 +45,7 @@ export default function FakePay() {
               {phase === 'scan' && (
                 <div className="pay-state">
                   <h4>Scan to pay with any UPI app</h4>
-                  <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} width="220" height="220" style={{ background: '#fff', borderRadius: 12, border: '1px solid #d6dfec' }} shapeRendering="crispEdges" aria-label="UPI Payment QR code">{cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B2A5B" />)}</svg>
+                  <svg viewBox={`-2 -2 ${N + 4} ${N + 4}`} width="220" height="220" className="pay-qr" style={{ background: '#fff', borderRadius: 12, border: '1px solid #d6dfec' }} shapeRendering="crispEdges" aria-label="UPI Payment QR code">{cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B2A5B" />)}</svg>
                   <p>Waiting for payment… <b>{Math.max(left, 0)}s</b></p>
                   <button className="pay-btn" onClick={pay}>I've scanned — pay {inr(job.payment.amount / 100)}</button>
                   <button className="link" onClick={fail}>Cancel payment</button>

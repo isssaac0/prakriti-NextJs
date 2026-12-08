@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from '../router';
 import { useStore, calcTotals, inr } from '../store';
 import { useI18n } from '../i18n';
 import { Words, Confetti, useReveals, RatingBadge } from '../components/ui';
@@ -9,12 +8,13 @@ import LocationPicker from '../components/LocationPicker';
 import { CITIES, STATES } from '../data/catalog';
 
 export default function Checkout() {
-  const { t, lang } = useI18n(); const router = useRouter(); const root = useRef();
+  const { t, lang } = useI18n(); const nav = useNavigate(); const root = useRef();
   const s = useStore(); const coupon = s.coupons.find((c) => c.code === s.couponCode); const totals = calcTotals(s.cart, coupon);
   const [addr, setAddr] = useState({ name: s.user?.name || '', phone: '', line: '', city: s.user?.city || 'Jalandhar', state: 'Punjab', pin: '' });
   const [errs, setErrs] = useState({}); const [busy, setBusy] = useState(false); const [method, setMethod] = useState(s.config.razorpay ? 'ONLINE' : 'COD'); const [done, setDone] = useState(null); const [msg, setMsg] = useState(null); const [code, setCode] = useState('');
+  const codeInputRef = useRef();
   useReveals(root, [lang]);
-  useEffect(() => { if (s.hydrated && !s.user && !done) router.replace('/auth?next=/checkout'); }, [s.hydrated, s.user, done, router]); // eslint-disable-line
+  useEffect(() => { if (!s.user && !done) nav('/auth?next=/checkout'); else if (s.user?.role === 'customer') s.refreshCoupons(); }, [s.user?.id]); // eslint-disable-line
   const validate = () => {
     const e = {}; if (addr.name.trim().length < 2) e.name = 'Enter your full name'; if (!/^[6-9]\d{9}$/.test(addr.phone)) e.phone = 'Enter a valid 10-digit Indian mobile number';
     if (addr.line.trim().length < 6) e.line = 'Enter your house / street address'; if (addr.city.trim().length < 2) e.city = 'Enter your city, town or village';
@@ -27,6 +27,7 @@ export default function Checkout() {
     setBusy(true); const res = await s.placeOrder({ method, address: addr }); setBusy(false);
     if (res.error) { s.notify(res.error, 'err'); return; } setDone(res);
   };
+  const availableCoupons = s.coupons.filter((c) => c.active && (c.usageLimit == null || c.uses < c.usageLimit) && (!c.personal || s.myCoupons.includes(c.code)));
   const apply = async () => { const r = await s.applyCoupon(code); setMsg(r); if (r.ok) setCode(''); };
   const toGo = Math.max(0, 1000 - totals.total);
 
@@ -35,12 +36,12 @@ export default function Checkout() {
       <Confetti run />
       <div className="done-card"><span className="done-emoji">🎉</span><Words as="h1" className="h1" text={t('Order placed!')} />
         <p className="lead">{t('Order')} <b>{done.order.id}</b> · {inr(done.order.total)} · {t('You will earn')} <b>{done.earned}</b> {t('green points')}{done.order.payment.method === 'COD' && <> · {t('Pay on delivery')}</>}</p>
-        {done.eligible && <div className="reward-note">🎡 {t('You unlocked a spin on the Reward Wheel!')} <Link href="/rewards" className="link">{t('Spin now')} →</Link></div>}
-        <div className="row-btns"><Link href="/dashboard" className="btn btn-dark" data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Track my order')} →</span></Link><Link href="/shop" className="btn btn-ghost" data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Keep shopping')}</span></Link></div>
+        {done.eligible && <div className="reward-note">🎡 {t('You unlocked a spin on the Reward Wheel!')} <Link to="/rewards" className="link">{t('Spin now')} →</Link></div>}
+        <div className="row-btns"><Link to="/dashboard" className="btn btn-dark" data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Track my order')} →</span></Link><Link to="/shop" className="btn btn-ghost" data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Keep shopping')}</span></Link></div>
       </div>
     </div>
   );
-  if (!s.cart.length) return <div className="page wrap" ref={root}><div className="empty big"><span>🧺</span><h2 className="h2">{t('Your basket is empty')}</h2><Link href="/shop" className="link">{t('Start shopping')} →</Link></div></div>;
+  if (!s.cart.length) return <div className="page wrap" ref={root}><div className="empty big"><span>🧺</span><h2 className="h2">{t('Your basket is empty')}</h2><Link to="/shop" className="link">{t('Start shopping')} →</Link></div></div>;
   const field = (k, label, props = {}) => <label className={errs[k] ? 'err' : ''}>{t(label)}<input value={addr[k]} onChange={(e) => setAddr({ ...addr, [k]: e.target.value })} {...props} />{errs[k] && <em>{t(errs[k])}</em>}</label>;
   return (
     <div ref={root} className="page wrap">
@@ -58,9 +59,48 @@ export default function Checkout() {
             {field('pin', 'PIN code', { inputMode: 'numeric', maxLength: 6, placeholder: '144001' })}
           </div>
           <h3 className="h3">{t('Coupons')}</h3>
-          <div className="coupon-row"><input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('Enter coupon code')} /><button className="btn-sm" onClick={apply}>{t('Apply')}</button></div>
-          {msg && <p className={`hint ${msg.ok ? 'ok' : 'bad'}`}>{msg.ok ? '✔ ' : ''}{msg.msg}</p>}
-          <div className="coupon-chips">{s.coupons.filter((c) => c.active && (s.myCoupons.includes(c.code) || !/^(SPIN|QUIZ|GREEN)-/.test(c.code))).map((c) => <button key={c.code} className={`cchip ${s.couponCode === c.code ? 'on' : ''}`} onClick={async () => { const r = await s.applyCoupon(c.code); setMsg(r); }}><b>{c.code}</b><small>{c.label[lang]}</small></button>)}</div>
+          <div className="coupon-row">
+            <input ref={codeInputRef} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }} placeholder={t('Enter coupon code')} />
+            <button type="button" className="btn-sm" onClick={apply}>{t('Apply')}</button>
+          </div>
+          {msg && <p className={`hint ${msg.ok ? 'ok' : 'bad'}`}>{msg.ok ? '✔ ' : ''}{t(msg.msg)}</p>}
+          {s.couponCode && (
+            <div className="applied-coupon">
+              <div>
+                <b>🎟 {s.couponCode}</b>
+                <small>{totals.error ? t(totals.error) : coupon?.type === 'ship' ? t('Free delivery applied') : totals.discount > 0 ? `${t('You save')} ${inr(totals.discount)}` : t('Applied')}</small>
+              </div>
+              <button type="button" className="btn-sm danger" onClick={() => { s.removeCoupon(); setMsg(null); }}>{t('Remove')}</button>
+            </div>
+          )}
+          {availableCoupons.length > 0 && (
+            <>
+              <p className="muted small" style={{ marginTop: 12 }}>{t('Tap a coupon below to fill the box, then click Apply (1 coupon per order).')}</p>
+              <div className="coupon-chips">
+                {availableCoupons.map((c) => {
+                  const isApplied = s.couponCode === c.code;
+                  const isPicked = code.trim().toUpperCase() === c.code;
+                  const left = c.usageLimit != null ? Math.max(0, c.usageLimit - c.uses) : null;
+                  return (
+                    <button
+                      type="button"
+                      key={c.code}
+                      className={`cchip ${isApplied ? 'on' : isPicked ? 'picked' : ''}`}
+                      onClick={() => { setCode(c.code); setMsg(null); codeInputRef.current?.focus(); }}
+                    >
+                      <span className="cchip-top">
+                        <b>{c.code}</b>
+                        {isApplied && <em className="chip ok">{t('Applied')}</em>}
+                        {!isApplied && c.personal && <em className="chip warn">{t('Reward')}</em>}
+                        {!isApplied && left !== null && left <= 20 && <em className="chip">{left} {t('left')}</em>}
+                      </span>
+                      <small>{c.label[lang]}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
         <aside className="co-sum" data-reveal>
           <h3 className="h3">{t('Order summary')}</h3>

@@ -1,15 +1,12 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link } from '../router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
 import { Btn } from './ui';
 import { CAT_STYLE } from '../data/catalog';
-
-const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 // Two-column section: left = orbiting packs, right = copy + CTA.
 // One ring of 6 large packs (radius .36, pack .20 x .25 of the square stage). Checked numerically over every
@@ -36,7 +33,7 @@ export default function Orbit() {
   const { t, lang } = useI18n(); const products = useStore((s) => s.products); const root = useRef(); const [idx, setIdx] = useState(0); const last = useRef(0);
   const get = (id) => products.find((p) => p.id === id);
   const count = RING.filter((id) => get(id)).length; // products arrive async from /bootstrap — (re)build the pin once the packs exist
-  useIsoLayout(() => {
+  useLayoutEffect(() => {
     const el = root.current; const stage = el.querySelector('.orbit-stage'); let S = stage.clientWidth; let prog = 0;
     const slots = [...el.querySelectorAll('.orb-slot')]; const n = slots.length || 1; const R = 0.36;
     if (!slots.length) return undefined;
@@ -76,7 +73,7 @@ export default function Orbit() {
           </div>
           <div className="orbit-cta">
             <Btn to={cp ? `/product/${cp.id}` : '/shop'} variant="dark">{t('View product')} →</Btn>
-            <Link href="/shop" className="link" data-cursor="hover">{t('Browse all products')}</Link>
+            <Link to="/shop" className="link" data-cursor="hover">{t('Browse all products')}</Link>
           </div>
           <div className="orbit-dots" aria-hidden="true">{RING.map((id, i) => <i key={id} className={i === idx ? 'on' : ''} />)}</div>
           <p className="orbit-hint">{t('Keep scrolling — the shelf turns')} ↓</p>

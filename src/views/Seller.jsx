@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { Link, useNavigate, useParams } from '../router';
 import { ProductCard, Stars, Words, useReveals, useSellerRating, useBuyer } from '../components/ui';
 import { useStore } from '../store';
 import { useI18n } from '../i18n';
@@ -9,7 +8,7 @@ import { SELLERS, FARMERS } from '../data/catalog';
 import { get as GET } from '../api';
 
 export default function Seller() {
-  const params = useParams(); const id = String(params?.id || ''); const buyer = useBuyer(); const { t, L, lang } = useI18n(); const router = useRouter(); const root = useRef();
+  const { id } = useParams(); const buyer = useBuyer(); const { t, L, lang } = useI18n(); const nav = useNavigate(); const root = useRef();
   const isF = id[0] === 'f';
   const { user, orders, products, offers, sellers, farmers, ready, addReview, sendWholesaleRequest, notify } = useStore();
   const storeEnt = isF ? farmers.find((x) => x.id === id) : sellers.find((x) => x.id === id);
@@ -36,7 +35,7 @@ export default function Seller() {
   const place = isF ? [ent.village || ent.city, ent.state].filter(Boolean).join(', ') || 'India' : [ent.city, ent.state].filter(Boolean).join(', ') || 'India';
   const bio = ent.bio?.en || ent.bio?.hi ? L(ent.bio) : isF ? `${t('Organic farmer')}${ent.crops ? ` · ${ent.crops}` : ''}` : t('Verified organic seller on Prakriti.');
   const submit = async () => {
-    if (!user) return router.push('/auth?next=' + (isF ? '/farmer/' : '/seller/') + id);
+    if (!user) return nav('/auth?next=' + (isF ? '/farmer/' : '/seller/') + id);
     if (text.trim().length < 8) return notify(t('Please write a few more words'), 'err');
     const r = await addReview({ sellerId: id, rating: stars, text: text.trim() });
     if (r.ok !== false) { setText(''); notify(t('Thank you for your review!')); }
@@ -106,7 +105,7 @@ export default function Seller() {
               <Stars value={stars} size={30} onChange={setStars} />
               <textarea rows="3" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('How were the freshness, packaging and delivery?')} />
               <button className="btn btn-dark" onClick={submit} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{t('Submit review')}</span></button>
-            </> : <p className="muted">{user ? t('Reviews open after a delivered order from this seller.') : t('Sign in and purchase from this seller to leave a review.')} {!user && <Link className="link" href={'/auth?next=/' + (isF ? 'farmer/' : 'seller/') + id}>{t('Sign in')}</Link>}</p>}
+            </> : <p className="muted">{user ? t('Reviews open after a delivered order from this seller.') : t('Sign in and purchase from this seller to leave a review.')} {!user && <Link className="link" to={'/auth?next=/' + (isF ? 'farmer/' : 'seller/') + id}>{t('Sign in')}</Link>}</p>}
           </div>
         </div>
         <div className="rev-list">

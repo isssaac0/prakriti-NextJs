@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shallow } from 'zustand/shallow';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from '../router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore, inr, useNow, isLive, vaultOf } from '../store';
 import { useI18n } from '../i18n';
@@ -38,7 +37,7 @@ const classifyArea = (area, userCity) => {
 };
 
 export default function Clubs() {
-  const { t, lang, L } = useI18n(); const router = useRouter(); const root = useRef(); const now = useNow(30000);
+  const { t, lang, L } = useI18n(); const nav = useNavigate(); const root = useRef(); const now = useNow(30000);
   const { clubs, products, offers, farmers, memberships, joinClub, refundMembership, settleClubs, user, notify, addToCart, createClub, deleteClub, setCartOpen, vault } = useStore((x) => ({
     clubs: x.clubs, products: x.products, offers: x.offers, farmers: x.farmers, memberships: x.memberships,
     joinClub: x.joinClub, refundMembership: x.refundMembership, settleClubs: x.settleClubs, user: x.user,
@@ -93,7 +92,7 @@ export default function Clubs() {
     });
   }, [products, offers, allFarmers, userCity, t]);
 
-  const need = () => { if (!user) { router.push('/auth?next=/clubs'); return false; } return true; };
+  const need = () => { if (!user) { nav('/auth?next=/clubs'); return false; } return true; };
   const mine = (cid) => memberships.find((m) => m.clubId === cid && m.userId === user?.id);
 
   const performJoin = async (c) => {
@@ -216,7 +215,7 @@ export default function Clubs() {
 
       <div className="how" data-reveal>{['Pick a farmer bulk club in your area and pay your share', 'Invite neighbours so pooled kgs meet the farmer MOQ', 'Goal met before deadline → harvest ships at bulk price; otherwise money goes to your Vault'].map((x, i) => <div key={i}><b>{i + 1}</b><span>{t(x)}</span></div>)}</div>
 
-      {user && <div className="vault-bar" data-reveal><span>🏦</span><div><small className="mono">{t('Your Vault')}</small><b>{inr(vault.balance)}</b></div><Link href="/dashboard?tab=clubs" className="link">{t('Vault history & refunds')} →</Link></div>}
+      {user && <div className="vault-bar" data-reveal><span>🏦</span><div><small className="mono">{t('Your Vault')}</small><b>{inr(vault.balance)}</b></div><Link to="/dashboard?tab=clubs" className="link">{t('Vault history & refunds')} →</Link></div>}
 
       <div className="club-filter-bar" data-reveal>
         <div className="pills">

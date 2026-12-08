@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from '../router';
 import { motion } from 'framer-motion';
 import { useStore } from '../store';
 import { useI18n } from '../i18n';
@@ -21,16 +21,65 @@ const INIT = {
 };
 
 export default function Auth() {
-  const { t, lang, L } = useI18n(); const router = useRouter(); const sp = useSearchParams(); const next = sp.get('next') || '/dashboard';
-  const { login, register, notify, user } = useStore();
+  const { t, lang, L } = useI18n(); const nav = useNavigate(); const [sp] = useSearchParams(); const next = sp.get('next') || '/dashboard';
+  const { login, register, sendOtp, notify, user } = useStore();
   const [role, setRole] = useState('customer'); const [mode, setMode] = useState('in');
   const [f, setF] = useState(INIT); const [err, setErr] = useState({}); const [busy, setBusy] = useState(false); const [created, setCreated] = useState(null);
+  const [otpStep, setOtpStep] = useState(false); const [otp, setOtp] = useState(''); const [resendIn, setResendIn] = useState(0);
 
-  const done = (res) => { setBusy(false); if (!res.ok) return; notify(res.user.status === 'pending' ? t('Account created — an admin must approve it before you can list products') : t('Welcome to Prakriti!')); router.push(next); };
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const id = setTimeout(() => setResendIn((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [resendIn]);
+
+  const done = (res) => { setBusy(false); if (!res.ok) return; notify(res.user.status === 'pending' ? t('Account created — an admin must approve it before you can list products') : t('Welcome to Prakriti!')); nav(next); };
   const onCity = (c) => { const st = CITIES.find((x) => x[0] === c)?.[1]; setF((p) => ({ ...p, city: c, state: st || p.state })); };
 
+  const dispatchOtp = async () => {
+    const res = await sendOtp({ name: f.name.trim(), email: f.email.trim(), role });
+    if (res?.ok === false) return false;
+    setOtpStep(true);
+    setResendIn(45);
+    notify(t('6-digit verification code sent to your email'));
+    return true;
+  };
+
   const submit = async (e) => {
-    e.preventDefault(); const er = {};
+    e.preventDefault();
+    if (mode === 'up' && otpStep) {
+      if (!/^\d{6}$/.test(otp.trim())) { setErr({ otp: 'Enter the 6-digit code sent to your email' }); return; }
+      setErr({}); setBusy(true);
+      const payload = {
+        name: f.name.trim(), email: f.email.trim(), password: f.pass, role, otp: otp.trim(),
+        city: f.city.trim(), state: f.state, phone: f.phone.trim() || undefined,
+      };
+      if (role === 'farmer') {
+        Object.assign(payload, {
+          village: f.village.trim(),
+          acres: Number(f.acres),
+          crops: f.crops.trim(),
+          since: Number(f.since) || YEAR,
+          bio: f.bio.trim() || undefined,
+        });
+      } else if (role === 'seller') {
+        Object.assign(payload, {
+          owner: f.owner.trim(),
+          bio: f.bio.trim() || undefined,
+        });
+      }
+      let res;
+      try { res = await register(payload); } finally { setBusy(false); }
+      if (res?.ok) {
+        setCreated(res.user.status === 'pending'
+          ? t('Email verified & account created. An admin must approve it before you can list products. You can sign in now.')
+          : t('Email verified & account created. Please sign in to continue.'));
+        setOtpStep(false); setOtp(''); setMode('in'); setErr({}); setF({ ...INIT, email: f.email });
+      }
+      return;
+    }
+
+    const er = {};
     if (mode === 'up' && f.name.trim().length < 2) er.name = role === 'seller' ? 'Enter your store or collective name' : 'Enter your full name';
     if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = 'Enter a valid email';
     if (f.pass.length < 8 || !/\d/.test(f.pass) || !/[A-Za-z]/.test(f.pass)) er.pass = 'Minimum 8 characters with a letter and a number';
@@ -51,35 +100,12 @@ export default function Auth() {
     }
     setErr(er); if (Object.keys(er).length) return;
     setBusy(true);
-    if (mode === 'up') {
-      const payload = {
-        name: f.name.trim(), email: f.email.trim(), password: f.pass, role,
-        city: f.city.trim(), state: f.state, phone: f.phone.trim() || undefined,
-      };
-      if (role === 'farmer') {
-        Object.assign(payload, {
-          village: f.village.trim(),
-          acres: Number(f.acres),
-          crops: f.crops.trim(),
-          since: Number(f.since) || YEAR,
-          bio: f.bio.trim() || undefined,
-        });
-      } else if (role === 'seller') {
-        Object.assign(payload, {
-          owner: f.owner.trim(),
-          bio: f.bio.trim() || undefined,
-        });
-      }
-      const res = await register(payload); setBusy(false);
-      if (res.ok) {
-        setCreated(res.user.status === 'pending'
-          ? t('Account created successfully. An admin must approve it before you can list products. You can sign in now.')
-          : t('Account created successfully. Please sign in to continue.'));
-        setMode('in'); setErr({}); setF({ ...INIT, email: f.email });
-      }
-      return;
+    try {
+      if (mode === 'up') { await dispatchOtp(); return; }
+      done(await login({ email: f.email, password: f.pass }));
+    } finally {
+      setBusy(false);
     }
-    done(await login({ email: f.email, password: f.pass }));
   };
 
   const fld = (k, label, props = {}) => (
@@ -94,15 +120,35 @@ export default function Auth() {
     <div className="page wrap auth">
       <div className="auth-left"><p className="eyebrow">{t('Welcome')}</p><Words as="h1" className="h1" text={t('From soil to kitchen, together.')} /><p className="lead">{mode === 'up' ? t('Choose how you join Prakriti — shop fresh harvests, sell organic produce, or partner as a farmer.') : t('Sign in with your email and password to access your Prakriti account.')}</p>
         {mode === 'up' && <div className="role-grid">{ROLES.map((r) => (
-          <motion.button type="button" key={r.id} whileHover={{ y: -4 }} className={`role ${role === r.id ? 'on' : ''}`} onClick={() => { setRole(r.id); setErr({}); }} data-cursor="hover"><span>{r.e}</span><b>{L(r)}</b><small>{r.d[lang]}</small></motion.button>))}</div>}
+          <motion.button type="button" key={r.id} whileHover={{ y: -4 }} className={`role ${role === r.id ? 'on' : ''}`} onClick={() => { setRole(r.id); setOtpStep(false); setOtp(''); setErr({}); }} data-cursor="hover"><span>{r.e}</span><b>{L(r)}</b><small>{r.d[lang]}</small></motion.button>))}</div>}
         {user && <p className="muted small">{t('Signed in as')} {user.name}</p>}
       </div>
       <form className="auth-card" onSubmit={submit} noValidate>
         {created && mode === 'in' && <p className="muted" role="status" style={{ background: '#E4F3DA', color: '#1D5A2E', padding: '10px 14px', borderRadius: 12, fontWeight: 600 }}>✅ {created}</p>}
-        <div className="seg"><button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setCreated(null); setErr({}); }}>{t('Sign in')}</button><button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setCreated(null); setErr({}); }}>{t('Create account')}</button></div>
+        <div className="seg"><button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setOtpStep(false); setOtp(''); setCreated(null); setErr({}); }}>{t('Sign in')}</button><button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setOtpStep(false); setOtp(''); setCreated(null); setErr({}); }}>{t('Create account')}</button></div>
         {mode === 'up' && <p className="mono">{t('Creating account as')}: <b>{L(ROLES.find((r) => r.id === role))}</b></p>}
 
-        {mode === 'up' && role === 'customer' && <>
+        {mode === 'up' && otpStep ? (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div style={{ padding: '14px 16px', borderRadius: 14, background: 'rgba(183, 205, 160, 0.28)', border: '1px solid var(--line)' }}>
+              <b>📩 {t('Verify your email')}</b>
+              <p className="muted small" style={{ marginTop: 4 }}>{t('Enter the 6-digit verification code sent to')} <b>{f.email}</b></p>
+            </div>
+            <label className={err.otp ? 'err' : ''}>
+              {t('6-digit OTP')}
+              <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" maxLength={6} autoFocus placeholder="••••••" style={{ letterSpacing: '0.35em', fontSize: '1.25rem', fontWeight: 700, textAlign: 'center' }} />
+              {err.otp && <em>{t(err.otp)}</em>}
+            </label>
+            <button className="btn btn-dark wide" type="submit" disabled={busy} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{busy ? t('Verifying…') : t('Verify & Create Account')} →</span></button>
+            <div className="row-btns" style={{ justifyContent: 'space-between' }}>
+              <button type="button" className="link" disabled={busy} onClick={() => { setOtpStep(false); setOtp(''); setErr({}); }}>← {t('Edit details')}</button>
+              <button type="button" className="link" disabled={busy || resendIn > 0} onClick={async () => { setBusy(true); await dispatchOtp(); setBusy(false); }}>
+                {resendIn > 0 ? `${t('Resend code in')} ${resendIn}s` : t('Resend OTP')}
+              </button>
+            </div>
+          </div>
+        ) : (<>
+          {mode === 'up' && role === 'customer' && <>
           {fld('name', 'Full name', { placeholder: 'Aarav Sharma' })}
           <LocationPicker label={t('Pick city on map')} onSelect={(loc) => setF((p) => ({ ...p, city: loc.city || p.city, state: loc.state || p.state }))} />
           <div className="row2">
@@ -152,9 +198,10 @@ export default function Auth() {
           </label>
         </>}
 
-        {fld('email', 'Email', { type: 'email', placeholder: 'you@example.in' })}
-        {fld('pass', 'Password', { type: 'password', placeholder: '••••••' })}
-        <button className="btn btn-dark wide" type="submit" disabled={busy} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{mode === 'in' ? t('Sign in') : t('Create account')} →</span></button>
+          {fld('email', 'Email', { type: 'email', placeholder: 'you@example.in' })}
+          {fld('pass', 'Password', { type: 'password', placeholder: '••••••' })}
+          <button className="btn btn-dark wide" type="submit" disabled={busy} data-cursor="hover"><span className="btn-fill" /><span className="btn-txt">{busy ? t('Please wait…') : (mode === 'in' ? t('Sign in') : t('Send verification code'))} →</span></button>
+        </>)}
         <small className="muted">{t('Your password is encrypted and securely hashed on our servers.')}</small>
       </form>
     </div>

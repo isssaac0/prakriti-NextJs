@@ -19,7 +19,7 @@ r.get('/bootstrap', auth(false), ah(async (req, res) => {
     listProducts(), q('SELECT * FROM categories'), q('SELECT * FROM farmer_offers'), q("SELECT * FROM food_clubs WHERE status<>'CANCELLED' ORDER BY created_at DESC, id ASC"),
     q('SELECT * FROM seller_profiles'), q('SELECT * FROM farmer_profiles'),
     q('SELECT id,target_id,rating,text,author,city,verified,created_at FROM reviews ORDER BY created_at DESC LIMIT 500'),
-    q('SELECT * FROM coupons WHERE owner_user_id IS NULL AND active AND (expires_at IS NULL OR expires_at>now()) ORDER BY created_at'),
+    q('SELECT * FROM coupons WHERE owner_user_id IS NULL AND active AND (expires_at IS NULL OR expires_at>now()) AND (usage_limit IS NULL OR uses<usage_limit) ORDER BY created_at'),
     q("SELECT COALESCE(sum(amount),0) kg FROM eco_contributions WHERE kind='plastic_saved_kg'"),
   ]);
   ok(res, {
@@ -33,7 +33,13 @@ r.get('/bootstrap', auth(false), ah(async (req, res) => {
     ecoKg: Math.round((ecoSum.rows[0]?.kg || 0) * 100) / 100,
   });
 }));
-export const couponShape = (c) => ({ code: c.code, type: c.type, value: c.value, max: c.max_discount, min: c.min_purchase, active: c.active, uses: c.uses, label: { en: c.label_en, hi: c.label_hi || c.label_en } });
+export const couponShape = (c) => ({
+  code: c.code, type: c.type, value: c.value, max: c.max_discount, min: c.min_purchase,
+  active: c.active, uses: c.uses, usageLimit: c.usage_limit ?? null, perUserLimit: c.per_user_limit ?? 1,
+  expiresAt: c.expires_at ? new Date(c.expires_at).toISOString() : null,
+  personal: Boolean(c.owner_user_id), ownerEmail: c.owner_email || undefined,
+  label: { en: c.label_en, hi: c.label_hi || c.label_en },
+});
 export const clubShape = (c) => ({ id: c.id, pid: c.product_id, farmerId: c.farmer_id || null, hostUserId: c.host_user_id || null, qtyPerMember: c.qty_per_member || 1, moq: c.moq_units || null, title: { en: c.title_en, hi: c.title_hi }, area: c.area, host: c.host_name, target: c.target, members: c.members, price: c.price, closesAt: new Date(c.closes_at).getTime(), status: { OPEN: 'open', FILLED: 'filled', SUCCESSFUL: 'success', FAILED: 'failed', EXPIRED: 'failed', CANCELLED: 'failed' }[c.status] });
 
 r.get('/products', ah(async (req, res) => {

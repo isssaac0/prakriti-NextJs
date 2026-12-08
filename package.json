@@ -2,32 +2,21 @@
   "name": "prakriti-organic-marketplace",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "backend": "npm --prefix backend run dev",
-    "backend:start": "npm --prefix backend start",
-    "test:backend": "npm --prefix backend test"
+    "start": "next start"
   },
   "dependencies": {
     "framer-motion": "^11.11.0",
     "gsap": "^3.12.5",
     "leaflet": "^1.9.4",
     "lenis": "^1.1.13",
-    "next": "^15.5.29",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0",
-    "zustand": "^4.5.5"
+    "zustand": "^4.5.5",
+    "next": "^14.2.35"
   },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
-    "tailwindcss": "^4.3.5"
-  },
-  "allowScripts": [
-    "esbuild"
-  ]
+  "devDependencies": {}
 }

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { Link } from '../router';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,13 +8,12 @@ import { useStore, inr, getStage, useNow } from '../store';
 import { useI18n } from '../i18n';
 import { CAT_STYLE, SELLERS, FARMERS, STAGES } from '../data/catalog';
 
-const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger);
 
 export const useBuyer = () => useStore((s) => !s.user || s.user.role === 'customer');
 
 export function useReveals(ref, deps = []) {
-  useIsoLayout(() => {
+  useLayoutEffect(() => {
     const ctx = gsap.context(() => {
       gsap.utils.toArray('[data-reveal]').forEach((el) => {
         gsap.from(el, { y: 56, opacity: 0, duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
@@ -54,7 +53,7 @@ export function Magnetic({ children, strength = 0.35 }) {
 export function Btn({ to, onClick, children, variant = 'dark', className = '', ...r }) {
   const cls = `btn btn-${variant} ${className}`;
   const inner = <><span className="btn-fill" /><span className="btn-txt">{children}</span></>;
-  return <Magnetic>{to ? <Link href={to} className={cls} data-cursor="hover" {...r}>{inner}</Link> : <button onClick={onClick} className={cls} data-cursor="hover" {...r}>{inner}</button>}</Magnetic>;
+  return <Magnetic>{to ? <Link to={to} className={cls} data-cursor="hover" {...r}>{inner}</Link> : <button onClick={onClick} className={cls} data-cursor="hover" {...r}>{inner}</button>}</Magnetic>;
 }
 
 export function Marquee({ items, speed = 40, className = '' }) {
@@ -99,7 +98,7 @@ export function RatingBadge({ id, link = true, label = true }) {
   const isF = id[0] === 'f';
   const ent = isF ? (farmers.find((f) => f.id === id) || FARMERS.find((f) => f.id === id)) : (sellers.find((s) => s.id === id) || SELLERS.find((s) => s.id === id));
   const inner = <><span className="rb-star">★</span><b>{rating.toFixed(1)}</b><small>({count})</small>{label && <span className="rb-name">{ent?.name}</span>}</>;
-  return link ? <Link href={`/${isF ? 'farmer' : 'seller'}/${id}`} className="rbadge" data-cursor="hover" onClick={(e) => e.stopPropagation()}>{inner}</Link> : <span className="rbadge">{inner}</span>;
+  return link ? <Link to={`/${isF ? 'farmer' : 'seller'}/${id}`} className="rbadge" data-cursor="hover" onClick={(e) => e.stopPropagation()}>{inner}</Link> : <span className="rbadge">{inner}</span>;
 }
 
 export function ProductCard({ p, i = 0, mode = 'retail' }) {
@@ -123,17 +122,17 @@ export function ProductCard({ p, i = 0, mode = 'retail' }) {
   return (
     <motion.article initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay: (i % 4) * 0.05 }} className={`pcard ${direct ? 'is-direct' : ''}`} ref={ref} onPointerMove={tilt} onPointerLeave={reset}>
       {(() => { const Art = buyer ? Link : 'div'; return (
-      <Art {...(buyer ? { href: `/product/${p.id}`, 'data-cursor': 'hover' } : {})} className="pcard-art" style={{ background: `radial-gradient(circle at 30% 20%, ${c1}, ${c2})` }}>
+      <Art {...(buyer ? { to: `/product/${p.id}`, 'data-cursor': 'hover' } : {})} className="pcard-art" style={{ background: `radial-gradient(circle at 30% 20%, ${c1}, ${c2})` }}>
         {direct ? <span className="badge farm">🧑‍🌾 {t('Farmer-direct')}</span> : p.badge && <span className="badge">{t(p.badge)}</span>}
         <span className="pcard-emoji">{p.emoji}</span><span className="pcard-shadow" />
         {p.stock < 20 && !direct && <span className="low">{t('Only {n} left', { n: p.stock })}</span>}
       </Art>); })()}
       <div className="pcard-body">
         <RatingBadge id={direct ? offer.fid : p.seller} />
-        <h3>{buyer ? <Link href={`/product/${p.id}`} data-cursor="hover">{name}</Link> : name}</h3>
+        <h3>{buyer ? <Link to={`/product/${p.id}`} data-cursor="hover">{name}</Link> : name}</h3>
         <p className="muted small">{direct ? ([farmer?.village, farmer?.state].filter(Boolean).join(', ') || p.origin) : p.origin}</p>
         {direct && <p className="moq-chip">📦 {t('MOQ')} {offer.moq} {p.unit} <span>· {t('save {n}%', { n: Math.round((1 - offer.price / p.price) * 100) })}</span></p>}
-        {buyer && !direct && hasDirect && <Link href={`/product/${p.id}`} className="direct-hint" data-cursor="hover">🧑‍🌾 {t('Direct from farmer')} {inr(offer.price)} · {t('MOQ')} {offer.moq}</Link>}
+        {buyer && !direct && hasDirect && <Link to={`/product/${p.id}`} className="direct-hint" data-cursor="hover">🧑‍🌾 {t('Direct from farmer')} {inr(offer.price)} · {t('MOQ')} {offer.moq}</Link>}
         <div className="pcard-row">
           <div><b className="price">{inr(direct ? offer.price : p.price)}</b><span className="muted small"> / {p.unit}</span></div>
           {buyer && <button className="add" data-cursor="hover" disabled={!direct && p.stock === 0} onClick={onAdd} aria-label={t('Add to cart')} title={direct ? `${t('Add MOQ')} (${offer.moq} ${p.unit})` : t('Add to cart')}>+</button>}
@@ -203,7 +202,7 @@ export function LineChart({ data, labels, h = 180, color = 'var(--moss)' }) {
       <path d={`${d} L${w},${h} L0,${h} Z`} fill="url(#lg)" />
       <motion.path d={d} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.4 }} />
       {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#fff" stroke={color} strokeWidth="2" />)}
-      {labels && labels.map((l, i) => <text key={i} x={i * step} y={h - 2} fontSize="11" textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'} fill="currentColor" opacity=".55">{l}</text>)}
+      {labels && labels.map((l, i) => <text key={i} x={i * step} y={h - 2} fontSize="13" textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'} fill="currentColor" opacity=".6">{l}</text>)}
     </svg>
   );
 }

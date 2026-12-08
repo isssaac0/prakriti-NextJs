@@ -95,7 +95,10 @@ export async function advanceItem(user, orderId, itemId, to) {
 }
 
 const shape = (o, items) => ({
-  id: o.id, userId: o.user_id, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, total: o.total, coupon: o.coupon_code,
+  id: o.id, userId: o.user_id,
+  customerName: o.user_name || o.address?.name || 'Customer',
+  customerDeleted: Boolean(o.user_deleted_at),
+  subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, total: o.total, coupon: o.coupon_code,
   payment: { method: o.payment_method === 'COD' ? 'COD' : (o.pay_method || 'Online'), status: o.payment_status, txn: o.rz_payment_id || null },
   status: o.status, city: o.city, address: o.address, createdAt: new Date(o.created_at).getTime(), live: false,
   stage: items.length ? Math.min(...items.map((i) => i.stage)) : 0,
@@ -108,8 +111,10 @@ export async function listOrders(user, orderId = null) {
   else if (user.role === 'SELLER') { where = 'o.status=\'ACTIVE\' AND EXISTS (SELECT 1 FROM order_items x WHERE x.order_id=o.id AND x.seller_id=$1)'; params[0] = user.seller_id || '-'; }
   else if (user.role === 'FARMER') { where = 'o.status=\'ACTIVE\' AND EXISTS (SELECT 1 FROM order_items x WHERE x.order_id=o.id AND x.farmer_id=$1)'; params[0] = user.farmer_id || '-'; }
   if (orderId) { params.push(orderId); where = `(${where}) AND o.id=$${params.length}`; }
-  const orders = (await q(`SELECT o.*, (SELECT rz_payment_id FROM payments p WHERE p.purpose='ORDER' AND p.ref_id=o.id AND p.status IN ('PAID','REFUNDED','PARTIALLY_REFUNDED') LIMIT 1) rz_payment_id,
-      (SELECT method FROM payments p WHERE p.purpose='ORDER' AND p.ref_id=o.id AND p.method IS NOT NULL ORDER BY created_at DESC LIMIT 1) pay_method FROM orders o WHERE ${where} ORDER BY o.created_at DESC LIMIT 300`, params)).rows;
+  const orders = (await q(`SELECT o.*, u.name user_name, u.deleted_at user_deleted_at,
+      (SELECT rz_payment_id FROM payments p WHERE p.purpose='ORDER' AND p.ref_id=o.id AND p.status IN ('PAID','REFUNDED','PARTIALLY_REFUNDED') LIMIT 1) rz_payment_id,
+      (SELECT method FROM payments p WHERE p.purpose='ORDER' AND p.ref_id=o.id AND p.method IS NOT NULL ORDER BY created_at DESC LIMIT 1) pay_method
+      FROM orders o LEFT JOIN users u ON u.id=o.user_id WHERE ${where} ORDER BY o.created_at DESC LIMIT 300`, params)).rows;
   if (!orders.length) return [];
   const its = (await q('SELECT * FROM order_items WHERE order_id = ANY($1)', [orders.map((o) => o.id)])).rows;
   return orders.map((o) => {

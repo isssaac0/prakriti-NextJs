@@ -50,6 +50,13 @@ export const HI = {
  "Coupon created": "कूपन बन गया",
  "Coupons": "कूपन",
  "Create account": "खाता बनाएँ",
+ "Send verification code": "सत्यापन कोड भेजें",
+ "Verify your email": "अपना ईमेल सत्यापित करें",
+ "6-digit OTP": "6-अंकों का OTP",
+ "Verify & Create Account": "सत्यापित करें और खाता बनाएँ",
+ "Edit details": "विवरण बदलें",
+ "Resend OTP": "OTP फिर से भेजें",
+ "Resend code in": "कोड फिर से भेजें",
  "Create club": "क्लब बनाएँ",
  "Create coupon": "कूपन बनाएँ",
  "Crop": "फ़सल",
@@ -625,5 +632,11 @@ export const HI = {
  "Pick harvest location on map": "नक़्शे पर फ़सल का स्थान चुनें",
  "State / UT": "राज्य / केंद्र शासित प्रदेश",
  "City / Town / Village": "शहर / कस्बा / गाँव",
- "City / Town": "शहर / कस्बा"
+ "City / Town": "शहर / कस्बा",
+ "Install app": "ऐप इंस्टॉल करें",
+ "Tap a coupon below to fill the box, then click Apply (1 coupon per order).": "बॉक्स भरने के लिए नीचे किसी कूपन पर टैप करें, फिर लागू करें पर क्लिक करें (प्रति ऑर्डर 1 कूपन)।",
+ "Applied": "लागू",
+ "Reward": "इनाम",
+ "Free delivery applied": "मुफ़्त डिलीवरी लागू",
+ "Enter a coupon code": "कूपन कोड दर्ज करें"
 };

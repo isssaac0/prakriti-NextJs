@@ -1,21 +1,16 @@
 'use client';
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from '../router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import HeroScene from '../components/HeroScene';
 import EcoGlobe from '../components/EcoGlobe';
 import Orbit from '../components/Orbit';
-import { ReadyContext } from '../components/AppShell';
 import { Btn, Marquee, ProductCard, Words, useReveals, EcoCounter, ECO_HEADLINE_STATS, useBuyer } from '../components/ui';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
 import { ARTICLES, RECIPES } from '../data/content';
 import { CAT_STYLE } from '../data/catalog';
-
-const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 const JOURNEY = [
   { n: '01', state: 'Punjab', place: 'Jalandhar · Phagwara', emoji: '🌾', g: ['#F3E4C2', '#D6A24A'], en: ['Wheat that grew up on canal water and desi compost.', 'Gurmeet ji sows by hand and harvests at dawn.'], hi: ['नहर के पानी और देसी खाद पर पली गेहूँ।', 'गुरमीत जी हाथ से बोते हैं और भोर में कटाई करते हैं।'] },
@@ -25,7 +20,7 @@ const JOURNEY = [
 ];
 
 function HomeSearch() {
-  const { t, lang } = useI18n(); const router = useRouter(); const products = useStore((s) => s.products);
+  const { t, lang } = useI18n(); const nav = useNavigate(); const products = useStore((s) => s.products);
   const [q, setQ] = useState(''); const [open, setOpen] = useState(false); const box = useRef();
   const term = q.trim().toLowerCase();
   const results = useMemo(() => (term ? products.filter((p) => `${p.en} ${p.hi} ${p.origin} ${p.cat}`.toLowerCase().includes(term)) : []), [products, term]);
@@ -33,32 +28,31 @@ function HomeSearch() {
     const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
     document.addEventListener('pointerdown', out); return () => document.removeEventListener('pointerdown', out);
   }, []);
-  const submit = (e) => { e.preventDefault(); if (term) { setOpen(false); router.push(`/shop?q=${encodeURIComponent(q.trim())}`); } };
+  const submit = (e) => { e.preventDefault(); if (term) { setOpen(false); nav(`/shop?q=${encodeURIComponent(q.trim())}`); } };
   return (
     <div className="hsearch" ref={box} data-lenis-prevent>
       <form onSubmit={submit} role="search">
-        <span aria-hidden="true">🔍</span>
+        <svg className="hs-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5" /><path d="m20 20-3.5-3.5" /></svg>
         <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)} placeholder={t('Search products, places…')} aria-label={t('Search products, places…')} />
         {q && <button type="button" className="hs-clear" onClick={() => setQ('')} aria-label="Clear">✕</button>}
+        <button type="submit" className="hs-go" aria-label={t('Search')}>→</button>
       </form>
       {open && term && (
         <div className="hs-results">
           {results.length === 0 && <p className="hs-empty">{t('No products match your search')}</p>}
           {results.slice(0, 6).map((p) => (
-            <Link key={p.id} href={`/product/${p.id}`} className="hs-item" data-cursor="hover">
+            <Link key={p.id} to={`/product/${p.id}`} className="hs-item" data-cursor="hover">
               <span className="hs-emoji">{p.emoji}</span><span className="hs-name"><b>{lang === 'hi' ? p.hi : p.en}</b><small>{p.origin}</small></span><span className="hs-price">{inr(p.price)} / {p.unit}</span>
             </Link>
           ))}
-          {results.length > 6 && <Link href={`/shop?q=${encodeURIComponent(q.trim())}`} className="hs-all" data-cursor="hover">{t('View all products')} ({results.length}) →</Link>}
+          {results.length > 6 && <Link to={`/shop?q=${encodeURIComponent(q.trim())}`} className="hs-all" data-cursor="hover">{t('View all products')} ({results.length}) →</Link>}
         </div>
       )}
     </div>
   );
 }
 
-export default function Home({ ready: readyProp }) {
-  const readyCtx = useContext(ReadyContext);
-  const ready = readyProp ?? readyCtx;
+export default function Home({ ready }) {
   const { t, lang } = useI18n(); const root = useRef(); const buyer = useBuyer();
   const products = useStore((s) => s.products); const clubs = useStore((s) => s.clubs);
   const featured = products.filter((p) => p.featured).slice(0, 8);
@@ -75,7 +69,7 @@ export default function Home({ ready: readyProp }) {
     return () => ctx.revert();
   }, [ready, lang]);
 
-  useIsoLayout(() => {
+  useLayoutEffect(() => {
     const ctx = gsap.context(() => {
       // manifesto scrub
       gsap.fromTo('.mani .mw', { opacity: 0.14 }, { opacity: 1, stagger: 0.08, ease: 'none', scrollTrigger: { trigger: '.mani', start: 'top 75%', end: 'bottom 55%', scrub: true } });
@@ -83,7 +77,7 @@ export default function Home({ ready: readyProp }) {
       gsap.to('.hero-copy', { y: -70, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
       // horizontal journey
       const mm = gsap.matchMedia();
-      mm.add('(min-width: 900px)', () => {
+      mm.add('(min-width: 1001px)', () => {
         const track = root.current.querySelector('.j-track');
         const dist = () => track.scrollWidth - window.innerWidth;
         gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: '.journey', pin: true, scrub: 0.8, end: () => '+=' + dist(), invalidateOnRefresh: true, refreshPriority: 2 } });
@@ -152,7 +146,7 @@ export default function Home({ ready: readyProp }) {
 {buyer && (<>
       {/* ---------- FEATURED ---------- */}
       <section className="wrap sec">
-        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Fresh this week')}</p><Words className="h2" text={t('Handpicked from our farms')} /></div><Link href="/shop" className="link" data-cursor="hover">{t('View all products')} →</Link></div>
+        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Fresh this week')}</p><Words className="h2" text={t('Handpicked from our farms')} /></div><Link to="/shop" className="link" data-cursor="hover">{t('View all products')} →</Link></div>
         <div className="grid4">{featured.map((p, i) => <ProductCard key={p.id} p={p} i={i} />)}</div>
       </section>
 
@@ -180,12 +174,12 @@ export default function Home({ ready: readyProp }) {
 {buyer && (<>
       {/* ---------- CLUBS ---------- */}
       <section className="wrap sec">
-        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Community buying')}</p><Words className="h2" text={t('Buy together. Pay less.')} /></div><Link href="/clubs" className="link" data-cursor="hover">{t('All Food Clubs')} →</Link></div>
+        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Community buying')}</p><Words className="h2" text={t('Buy together. Pay less.')} /></div><Link to="/clubs" className="link" data-cursor="hover">{t('All Food Clubs')} →</Link></div>
         <div className="grid3">
           {clubs.slice(0, 3).map((c) => {
             const p = products.find((x) => x.id === c.pid); const pct = Math.min(100, (c.members / c.target) * 100);
             return (
-              <Link href="/clubs" className="club-mini" key={c.id} data-reveal data-cursor="hover">
+              <Link to="/clubs" className="club-mini" key={c.id} data-reveal data-cursor="hover">
                 <div className="cm-top"><span className="cm-emoji" style={{ background: `linear-gradient(135deg, ${CAT_STYLE[p.cat][0]}, ${CAT_STYLE[p.cat][1]})` }}>{p.emoji}</span><div><h4>{lang === 'hi' ? c.title.hi : c.title.en}</h4><small>{c.area}</small></div></div>
                 <div className="prog"><i style={{ width: pct + '%' }} /></div>
                 <div className="cm-foot"><span>{c.members}/{c.target} {t('members')}</span><b>{inr(c.price)} <s>{inr(p.price)}</s></b></div>
@@ -198,7 +192,7 @@ export default function Home({ ready: readyProp }) {
       {/* ---------- REWARDS ---------- */}
       <section className="rewards-band">
         <div className="wrap rb-grid">
-          <div className="wheel-deco" aria-hidden="true"><div className="wd-pointer" /><div className="wd-wheel">{['5%', '₹50', '🚚', '10%', '⭐', '₹100', '🍀', '15%'].map((l, i) => <span key={i} style={{ transform: `rotate(${i * 45 + 22.5}deg) translateY(-120px)` }}>{l}</span>)}</div></div>
+          <div className="wheel-deco" aria-hidden="true"><div className="wd-pointer" /><div className="wd-wheel">{['5%', '₹50', '🚚', '10%', '⭐', '₹100', '🍀', '15%'].map((l, i) => <span key={i} style={{ transform: `rotate(${i * 45 + 22.5}deg) translateY(calc(var(--wr, 120px) * -1))` }}>{l}</span>)}</div></div>
           <div>
             <p className="eyebrow" data-reveal>{t('Rewards & games')}</p>
             <Words className="h2" text={t('Spend ₹1,000. Spin the wheel.')} />
@@ -210,10 +204,10 @@ export default function Home({ ready: readyProp }) {
 
       {/* ---------- RECIPES ---------- */}
       <section className="wrap sec sec-flow-end">
-        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Recipe finder')}</p><Words className="h2" text={t("What's in your kitchen?")} /></div><Link href="/recipes" className="link" data-cursor="hover">{t('Find recipes')} →</Link></div>
+        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('Recipe finder')}</p><Words className="h2" text={t("What's in your kitchen?")} /></div><Link to="/recipes" className="link" data-cursor="hover">{t('Find recipes')} →</Link></div>
         <div className="recipe-strip">
           {RECIPES.slice(0, 4).map((r) => (
-            <Link href="/recipes" key={r.id} className="rs-card" data-reveal data-cursor="hover"><span>{r.emoji}</span><h4>{lang === 'hi' ? r.hi : r.en}</h4><small>{r.time} min · {t(r.level)}</small></Link>
+            <Link to="/recipes" key={r.id} className="rs-card" data-reveal data-cursor="hover"><span>{r.emoji}</span><h4>{lang === 'hi' ? r.hi : r.en}</h4><small>{r.time} min · {t(r.level)}</small></Link>
           ))}
         </div>
       </section>
@@ -222,10 +216,10 @@ export default function Home({ ready: readyProp }) {
 
             {/* ---------- JOURNAL ---------- */}
       <section className="wrap sec sec-flow-start">
-        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('The Prakriti Journal')}</p><Words className="h2" text={t('Stories from the soil')} /></div><Link href="/journal" className="link" data-cursor="hover">{t('Read the magazine')} →</Link></div>
+        <div className="sec-head"><div><p className="eyebrow" data-reveal>{t('The Prakriti Journal')}</p><Words className="h2" text={t('Stories from the soil')} /></div><Link to="/journal" className="link" data-cursor="hover">{t('Read the magazine')} →</Link></div>
         <div className="grid3">
           {ARTICLES.slice(0, 3).map((a) => (
-            <Link href={`/journal/${a.id}`} className="acard" key={a.id} data-reveal data-cursor="hover">
+            <Link to={`/journal/${a.id}`} className="acard" key={a.id} data-reveal data-cursor="hover">
               <div className="acard-art" style={{ background: `linear-gradient(135deg, ${a.g[0]}, ${a.g[1]})` }}><span>{a.emoji}</span></div>
               <small className="mono">{a.cat[lang]} · {a.min} {t('min read')}</small><h4>{a.title[lang]}</h4><p className="muted">{a.excerpt[lang]}</p>
             </Link>

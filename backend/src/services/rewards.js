@@ -51,7 +51,7 @@ export const profile = async (uid) => {
   await ensure({ query: q }, uid);
   const r = (await q('SELECT points,spins,quiz_done FROM user_rewards WHERE user_id=$1', [uid])).rows[0];
   const claimed = (await q('SELECT challenge_id FROM challenge_claims WHERE user_id=$1', [uid])).rows.map((x) => x.challenge_id);
-  const mine = (await q('SELECT code FROM coupons WHERE owner_user_id=$1 AND active AND uses=0', [uid])).rows.map((x) => x.code);
+  const mine = (await q('SELECT code FROM coupons WHERE owner_user_id=$1 AND active AND uses=0 AND (expires_at IS NULL OR expires_at>now()) AND (usage_limit IS NULL OR uses<usage_limit)', [uid])).rows.map((x) => x.code);
   const history = (await q('SELECT kind,delta,reason,created_at FROM reward_transactions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50', [uid])).rows;
   return { points: r.points, spins: r.spins, quizDone: r.quiz_done, claimed, myCoupons: mine, history };
 };

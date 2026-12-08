@@ -1,7 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from '../router';
 import { useStore, inr } from '../store';
 import { useI18n } from '../i18n';
 import { AnimatePresence } from 'framer-motion';
@@ -18,7 +17,7 @@ export function subPrice(items, products, dur, freq) {
 }
 
 export default function Subscribe() {
-  const { t, lang } = useI18n(); const router = useRouter(); const root = useRef();
+  const { t, lang } = useI18n(); const nav = useNavigate(); const root = useRef();
   const { products, user, addSub, subs, setSubStatus, notify } = useStore();
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState({ milk: 1, bread: 1 }); const [dur, setDur] = useState(DURS[0]); const [freq, setFreq] = useState(FREQ[0]);
@@ -27,7 +26,7 @@ export default function Subscribe() {
   const calc = subPrice(items, products, dur, freq); const mine = subs.filter((s) => s.userId === user?.id);
   const set = (pid, d) => setSel((s) => ({ ...s, [pid]: Math.max(0, (s[pid] || 0) + d) }));
   const start = async () => {
-    if (!user) return router.push('/auth?next=/subscribe'); if (!items.length) return notify(t('Pick at least one item'), 'err'); if (busy) return;
+    if (!user) return nav('/auth?next=/subscribe'); if (!items.length) return notify(t('Pick at least one item'), 'err'); if (busy) return;
     setBusy(true); const r = await addSub({ items, durM: dur.m, freq: freq.id }); setBusy(false); // server prices the plan; Razorpay authorises the first instalment
     if (r.ok) notify(t('Subscription started — first instalment paid!')); else if (r.error) notify(r.error, 'err');
   };
@@ -61,7 +60,7 @@ export default function Subscribe() {
         {mine.map((s) => <div className="sub-row" key={s.id} data-reveal><div><b>{s.id}</b><span className="muted"> · {s.items.map((i) => { const p = products.find((x) => x.id === i.pid); return `${p?.emoji}×${i.qty}`; }).join(' ')} · {s.durM} {t('mo')} · {FREQ.find((f) => f.id === s.freq)[lang === 'hi' ? 'hi' : 'en']}</span>{s.mandate && <> <span className="mandate-chip" title={s.mandate.ref}>{s.mandate.revoked ? t('Mandate revoked') : `${s.mandate.type} · ${s.mandate.label}`}</span></>}</div>
           <span className={`chip ${s.status === 'active' ? 'ok' : s.status === 'paused' ? 'warn' : 'bad'}`}>{t(s.status)}</span>
           <div className="row-btns">{s.status === 'active' && <button className="btn-sm" onClick={() => setSubStatus(s.id, 'paused')}>{t('Pause')}</button>}{s.status === 'paused' && <button className="btn-sm" onClick={() => setSubStatus(s.id, 'active')}>{t('Resume')}</button>}{s.status !== 'cancelled' && <button className="btn-sm danger" onClick={() => setSubStatus(s.id, 'cancelled')}>{t('Cancel')}</button>}</div></div>)}
-        <Link href="/dashboard" className="link">{t('Manage in dashboard')} →</Link></section>}
+        <Link to="/dashboard" className="link">{t('Manage in dashboard')} →</Link></section>}
     </div>
   );
 }
